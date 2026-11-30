@@ -80,8 +80,18 @@ what it is and find its corrections. That is a request, not a condition.
 These remain subject to the rights, licences and conditions of their owners. We
 acquired no right in them by decomposing, labelling, correcting, organising,
 converting or distributing them. Nothing in `LICENSE` grants you any right in
-them, and this project makes no claim about what KFGQPC permits — satisfy
-yourself before redistributing.
+them beyond what their owners grant.
+
+For the Complex's material, what is granted is the Complex's published usage
+rights, reproduced in full in Arabic and English in `LICENSE`. They make the
+digital muṣḥaf free for personal, commercial, governmental, print, digital,
+media, web and software use, inside Saudi Arabia and outside it. They state one
+restriction: printing muṣḥafs inside the Kingdom anywhere other than the
+Complex, and importing them into the Kingdom for commercial sale, are prohibited
+by Royal Decree No. 136/8 (1/2/1406 AH), reiterated by Royal Decree No.
+9/B/46356 (28/9/1424 AH). The wording in `LICENSE` is the authority; this
+paragraph only summarises it. The DigitalKhatt databases are a separate matter,
+set out below.
 
 `pages/` therefore carries **both**: their ink, and our structure over it. The
 licence covers the second, not the first.
