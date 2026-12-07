@@ -4,9 +4,6 @@
 
 **Fully decomposed Mushaf pages where words, letters, marks, and other page elements can be addressed programmatically.**
 
-<a href="https://quran.ws/blocks/quran-svg-elements"><img alt="See it work" src="https://img.shields.io/badge/See_it_work-15705D?style=for-the-badge&labelColor=102F29"></a>
-<a href="https://quran.ws/docs/reference/quran-svg-elements"><img alt="Documentation" src="https://img.shields.io/badge/Documentation-102F29?style=for-the-badge&labelColor=102F29"></a>
-
 </div>
 
 Use it when your application needs interaction at word, letter or mark level, such as recitation highlighting, learning tools, word-level audio, meanings, or linguistic data.
@@ -76,19 +73,6 @@ A folder is written once and never rewritten, so every file is served
 sha256. `https://cdn.quran.ws/svg/elements/latest.json` names the current version.
 
 The CDN mirrors the GitHub release, which remains the canonical artifact.
-
-## Where the documentation is
-
-Everything about using it lives on the site. This repository is the source.
-
-| | |
-|---|---|
-| **Overview and demo** | [quran.ws/blocks/quran-svg-elements](https://quran.ws/blocks/quran-svg-elements) |
-| **Reference** | [quran.ws/docs/reference/quran-svg-elements](https://quran.ws/docs/reference/quran-svg-elements) |
-| **Make words clickable** | [quran.ws/docs/build/clickable-words](https://quran.ws/docs/build/clickable-words) |
-| **Crop an ayah as an image** | [quran.ws/docs/build/crop-ayah-image](https://quran.ws/docs/build/crop-ayah-image) |
-| **Highlight an ayah** | [quran.ws/docs/build/highlight-ayah](https://quran.ws/docs/build/highlight-ayah) |
-| **Licensing in full** | [quran.ws/docs/reference/licensing](https://quran.ws/docs/reference/licensing) |
 
 ## What is in here
 
