@@ -46,3 +46,56 @@ dist/
 .cache/mdb_runs.json
 # derived: the per-page annotation graph, rebuilt by tools/build_annotations.py
 .cache/annotations/
+
+# letter-level decomposition: fonts fetched by tools/fetch_tajweed_fonts.py, derived cuts and SVGs
+.cache/tajweed/fonts/
+.cache/letters/cuts/
+.cache/letters/audit/
+.cache/letters-svg/
+.cache/letters/labels/
+.cache/letters/*.pt
+.cache/letters/*.log
+.cache/letters-svg-*/
+.cache/letters/cuts-*/
+.cache/letters/audit-*/
+.cache/letters/shapes*.json
+
+# timestamped backups the tools write beside their data — kept on disk, never
+# committed. Added 2026-09-16 after `git add -A docs` swept 25 of them into a
+# commit: the tools back up in place, so anything under docs/defects that is
+# not the live file is history and belongs out of the index.
+docs/defects/backups/
+*.bak-*
+
+# loose screenshots and one-off renders. NOT a blanket *.png: 511 PNGs of
+# human-confirmed visual labels live under .cache/review/ and must stay tracked.
+scratchpad/shots/
+/*.png
+
+# run state and staging: pids, the publish worktree, the review sheets' cache
+.cache/letters/*.pid
+.cache/publish/
+.cache/partition/
+
+# per-experiment family tables. The TAGGED ones are throwaway: an A/B isolates
+# each arm with QSVG_LETTERS_TAG so it gets its own norms, and scoring one arm
+# against another's tables invents regressions (measured 2026-09-16: a size
+# prior read 148 -> 229 that way, 179 -> 181 honestly). The untagged
+# letter_sizes.json stays TRACKED on purpose — the audits compare against it.
+.cache/letters/letter_sizes-*.json
+.cache/letters/geometry_norms-*.json
+
+# letter-build arms and experiment caches, 2026-10-05..08 (regenerable; the adopted arm lives in cuts/ and letters-svg/)
+.cache/scoreboard/
+.cache/copy_check/
+.cache/letters/labels-*/
+.cache/letters/yaa_ab/
+.cache/letters/merge-check*/
+.cache/letters/merge-p6*/
+.cache/letters/merge-*/*.log
+.cache/letters/merge-*/*.err
+.cache/letters/merge-*/md5.*
+.cache/letters/merge-*/pages.txt
+.cache/letters/merge-*/rot_pages.txt
+.cache/letters/merge-*/DONE
+.cache/*_tunnel_url.txt

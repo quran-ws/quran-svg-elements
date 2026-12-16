@@ -8,6 +8,19 @@ wordbox_poc.py) — there is exactly one way to produce each shipped file.
     python3 tools/build_bundle.py                     # full build into dist/
     python3 tools/build_bundle.py --out /tmp/b        # elsewhere
     python3 tools/build_bundle.py --no-archive --no-gzip
+    python3 tools/build_bundle.py --letters .cache/letters-svg/hafs-kfqc   # v1.2.0: with letters
+
+THE LETTER LAYER (release 2.0.0, OFF by default). `--letters DIR` (or QSVG_BUNDLE_LETTERS=DIR, and
+QSVG_BUNDLE_LETTERS=1 for the shipped letter build in .cache/letters-svg/hafs-kfqc) takes
+the pages from a letter build instead of the word emitter. Those pages are dev-profile
+(emit_letters writes over the dev word pages), so each one is put through
+`bundle_letters.to_production` -- the word emitter's production branch done as a text
+transform, proven byte-identical to it -- and then PROVEN against the production word page
+staged from the current word build: same words, everything outside the words byte-identical,
+every uncut path verbatim, every cut piece covering its source contour to within 1/8 unit
+(2 px at 16 px/unit). A letter build that no longer matches the word build stops the bundle. The index
+gains per-page and per-word letter counts, and schema_version becomes 2.0.0. With the switch
+off, nothing in this file behaves differently (schema_version stays 1.0.0).
 
 DETERMINISM. Running this twice over the same inputs gives byte-identical
 output, and `tools/verify_bundle.py --compare A B` proves it. The rules:
@@ -35,10 +48,12 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import textwrap
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import bundle_extract                                          # noqa: E402
+import bundle_letters                                          # noqa: E402
 import emit_pages                                              # noqa: E402
 
 try:
@@ -50,11 +65,33 @@ ROOT = os.environ.get("QSVG_ROOT") or os.path.dirname(
     os.path.dirname(os.path.abspath(__file__)))
 # the docs live in the pipeline repo, which is not necessarily QSVG_ROOT
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# LICENSE, NOTICE.md and FORMAT.md are read from the checkout this file really lives in.
+# Where `tools` is a symlink inside the data root (QSVG_ROOT/tools -> the pipeline
+# checkout), REPO above is the data root, and the data root is a clone of the ARTWORK
+# repository with its own NOTICE.md and LICENSE: the 2026-11-22 trial bundles shipped
+# those two files, the artwork repository's, in place of this project's.
+DOCS = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 
 EDITION = "hafs/kfqc"
 EDITION_ID = "hafs-kfgqpc"
-BUNDLE_NAME = "quran-svg-" + EDITION_ID
-SCHEMA_VERSION = "1.0.0"
+# The bundle is named after the repository it comes from. It used to be
+# "quran-svg-" + EDITION_ID, which named a DIFFERENT repository:
+# quran-ws/quran-svg publishes whole muṣḥafs addressable at ayah level and
+# has a v1.0.0 of its own, so a reader sent to "the quran-svg bundle" could
+# download an archive that unpacks cleanly and contains no g.word at all.
+# The name decides the tarball, its .sha256 line, and the root directory
+# inside the archive, so all three say quran-svg-elements together.
+BUNDLE_NAME = "quran-svg-elements-" + EDITION_ID
+# One release carries two archives, one per level, so the level is in the archive's file name.
+# The directory inside is BUNDLE_NAME in both: the two are the same pages at two depths, and a
+# reader's paths should not change with the level they chose.
+ARCHIVE_WORDS = BUNDLE_NAME + "-words"
+ARCHIVE_LETTERS = BUNDLE_NAME + "-letters"
+SCHEMA_VERSION_WORDS = "1.0.0"     # the word-level bundle
+SCHEMA_VERSION_LETTERS = "2.0.0"   # the bundle with the letter layer (FORMAT.md §6.9), release 2.0.0
+SCHEMA_VERSION = SCHEMA_VERSION_WORDS   # set per build in build()
+# the shipped letter build lives in the pipeline repo, not under QSVG_ROOT (the artwork)
+DEFAULT_LETTERS = os.path.join(REPO, ".cache", "letters-svg", "hafs-kfqc")
 
 # Every JSON file carries these two so a consumer can tell what it is holding
 # without inspecting the shape.  `schema` is the file's kind; `schema_version`
@@ -73,9 +110,25 @@ def jdump(obj, path):
     return len(text.encode())
 
 
+# The Quran.ws licensing policy has exactly two rules a tool can check: every
+# dataset carries a `license` field in its manifest, and every top-level folder
+# is named in LICENSE. This is the first. The value is the SPDX id of OUR
+# contribution — the decomposition, the labels, the indexes. It is NOT a claim
+# over the drawn ink: the page artwork and the Quranic text belong to the King
+# Fahd Glorious Quran Printing Complex and stay under their terms, which is why
+# `rights` points at the file rather than pretending one id covers both.
+LICENSE_SPDX = "CC-BY-4.0"
+LICENSE_NOTE = ("CC BY 4.0 covers this project's decomposition, labels and "
+                "indexes, with attribution waived for use inside a product. "
+                "The page artwork and the Quranic text are the King Fahd "
+                "Glorious Quran Printing Complex's and are NOT licensed by it. "
+                "See LICENSE.")
+
+
 def envelope(kind, payload):
     d = {"schema": kind, "schema_version": SCHEMA_VERSION,
-         "edition": EDITION_ID}
+         "edition": EDITION_ID, "license": LICENSE_SPDX,
+         "rights": LICENSE_NOTE}
     d.update(payload)
     return d
 
@@ -136,8 +189,12 @@ def _compress_one(job):
 
 # -------------------------------------------------------------- the indexes
 
-def build_indexes(out, recs, manifest):
-    """Write index/ from the extracted page records. Returns count summary."""
+def build_indexes(out, recs, manifest, letters=False):
+    """Write index/ from the extracted page records. Returns count summary.
+
+    `letters`: the pages carry the letter layer; pages.json and the per-page sidecars then
+    say how many letter groups each page and each word holds (written ONLY then, so a
+    word-level bundle is byte-identical to what it was)."""
     idx = os.path.join(out, "index")
     by_page = os.path.join(idx, "by-page")
     os.makedirs(by_page, exist_ok=True)
@@ -159,7 +216,10 @@ def build_indexes(out, recs, manifest):
             "ayahs": len(aids),
             "divisions": r["divisions"],
         })
-    jdump(envelope("quran-svg/pages", {
+        if letters:
+            pages[-1]["letters"] = sum(w["letters"] for w in r["words"])
+            pages[-1]["letters_unsplit"] = sum(w["unsplit"] for w in r["words"])
+    jdump(envelope("quran-svg-elements/pages", {
         "count": len(pages),
         "description": "one record per printed page; boxes and word text are "
                        "in index/by-page/NNN.json",
@@ -179,7 +239,7 @@ def build_indexes(out, recs, manifest):
             "pages": s["pages"],
             "has_basmalah": bool(s.get("bismillah_pre")),
         })
-    jdump(envelope("quran-svg/surahs",
+    jdump(envelope("quran-svg-elements/surahs",
                    {"count": len(surahs), "surahs": surahs}),
           os.path.join(idx, "surahs.json"))
 
@@ -231,12 +291,22 @@ def build_indexes(out, recs, manifest):
     nisf = sorted(
         [{"nisf": d["nisf"], "ayah": aid, "page": pg}
          for aid, pg, d in starts if "nisf" in d], key=lambda x: x["nisf"])
-    jdump(envelope("quran-svg/divisions", {
+    # The drawn rosettes, as v1.0.0–v1.1.2 publish them (bundle_extract.division_marks).
+    division_marks = sorted(
+        [dict(m, page=r["page"]) for r in recs for m in r["division_marks"]],
+        key=lambda x: (x["rub"] is None, x["rub"]))
+    jdump(envelope("quran-svg-elements/divisions", {
         "description": "every juz, hizb, half-hizb and rubʿ boundary, with "
                        "the ayah it begins at and that ayah's page. A rubʿ "
                        "record's `half` is which half of its hizb it is in; "
-                       "the `nisf` series lists the 60 second-half starts.",
-        "juz": juz, "hizb": hizb, "nisf": nisf, "rub": rubs}),
+                       "the `nisf` series lists the 60 second-half starts. "
+                       "`division_marks` is a DIFFERENT layer: the 199 places a "
+                       "rosette is actually drawn. The 41 rubu boundaries with "
+                       "no rosette all begin an ayah 1, where the surah header "
+                       "stands in its place. On a mark, `half` is 1 or 2 — the "
+                       "half of its hizb it sits in, not the `nisf` ordinal.",
+        "juz": juz, "hizb": hizb, "nisf": nisf, "rub": rubs,
+        "division_marks": division_marks}),
         os.path.join(idx, "divisions.json"))
 
     # ---- index/words.json: the corpus-wide SEARCH index ----------------
@@ -248,7 +318,7 @@ def build_indexes(out, recs, manifest):
     fields = ["wid", "w", "page", "line", "uthmani", "search"]
     rows = [[w["wid"], w["w"], r["page"], w["line"], w["uthmani"], w["search"]]
             for r in recs for w in r["words"]]
-    jdump(envelope("quran-svg/words", {
+    jdump(envelope("quran-svg-elements/words", {
         "description": "every word in the corpus, in mushaf order. `w` is "
                        "the global word id shared with the word-by-word "
                        "source (the same number for this word in every "
@@ -269,14 +339,23 @@ def build_indexes(out, recs, manifest):
                 "imlaei": w["imlaei"], "search": w["search"], "qpc": w["qpc"],
                 "box": rbox(w["box"]) if w["box"] else None,
             })
-        jdump(envelope("quran-svg/page-words", {
-            "page": r["page"], "view_box": r["view_box"],
-            "box_space": "viewBox units of pages/%03d.svg" % r["page"],
-            "count": len(words), "words": words}),
-            os.path.join(by_page, "%03d.json" % r["page"]))
+            if letters:
+                words[-1]["letters"] = w["letters"]
+        side = {"page": r["page"], "view_box": r["view_box"],
+                "box_space": "viewBox units of pages/%03d.svg" % r["page"],
+                "count": len(words), "words": words}
+        if letters:
+            side["letters"] = sum(w["letters"] for w in r["words"])
+            side["letters_unsplit"] = sum(w["unsplit"] for w in r["words"])
+        jdump(envelope("quran-svg-elements/page-words", side),
+              os.path.join(by_page, "%03d.json" % r["page"]))
 
-    return {"pages": len(pages), "surahs": len(surahs), "words": len(rows),
-            "rub": len(rubs)}
+    out = {"pages": len(pages), "surahs": len(surahs), "words": len(rows),
+           "rub": len(rubs), "division_marks": len(division_marks)}
+    if letters:
+        out["letters"] = sum(p["letters"] for p in pages)
+        out["letters_unsplit"] = sum(p["letters_unsplit"] for p in pages)
+    return out
 
 
 # --------------------------------------------------------------- JSON Schema
@@ -291,7 +370,7 @@ def _divisions_schema(base, env_props, env_req, aid):
             "type": "object", "required": [key, "ayah", "page"],
             "properties": props}}
 
-    return dict(base, title="quran-svg/divisions", type="object",
+    return dict(base, title="quran-svg-elements/divisions", type="object",
                 required=env_req + ["juz", "hizb", "nisf", "rub"],
                 properties=dict(
                     env_props, description={"type": "string"},
@@ -306,8 +385,11 @@ def _divisions_schema(base, env_props, env_req, aid):
                         "juz": {"type": ["integer", "null"]}})))
 
 
-def build_schemas(out):
-    """Emit JSON Schema (2020-12) for each shipped data file."""
+def build_schemas(out, letters=False):
+    """Emit JSON Schema (2020-12) for each shipped data file.
+
+    `letters` adds the letter-count properties (and requires them) where build_indexes
+    writes them; off, the schemas are exactly the word-level bundle's."""
     sd = os.path.join(out, "schema")
     os.makedirs(sd, exist_ok=True)
     base = {"$schema": "https://json-schema.org/draft/2020-12/schema"}
@@ -315,13 +397,17 @@ def build_schemas(out):
         "schema": {"type": "string"},
         "schema_version": {"type": "string"},
         "edition": {"type": "string"},
+        # required, not optional: the licensing policy's one machine-checkable
+        # rule about datasets is that the manifest carries a `license` field
+        "license": {"type": "string"},
+        "rights": {"type": "string"},
     }
-    env_req = ["schema", "schema_version", "edition"]
+    env_req = ["schema", "schema_version", "edition", "license"]
     aid = {"type": "string", "pattern": r"^\d+:\d+$"}
     wid = {"type": "string", "pattern": r"^\d+:\d+:\d+$"}
 
     schemas = {
-        "pages.schema.json": dict(base, title="quran-svg/pages", type="object",
+        "pages.schema.json": dict(base, title="quran-svg-elements/pages", type="object",
             required=env_req + ["count", "pages"], properties=dict(env_props,
                 count={"type": "integer"},
                 description={"type": "string"},
@@ -345,7 +431,7 @@ def build_schemas(out):
                         "last_ayah": {"type": ["string", "null"]},
                         "divisions": {"type": "object"}}}})),
 
-        "surahs.schema.json": dict(base, title="quran-svg/surahs",
+        "surahs.schema.json": dict(base, title="quran-svg-elements/surahs",
             type="object", required=env_req + ["count", "surahs"],
             properties=dict(env_props, count={"type": "integer"},
                 surahs={"type": "array", "minItems": 114, "maxItems": 114,
@@ -371,7 +457,7 @@ def build_schemas(out):
         "divisions.schema.json": _divisions_schema(base, env_props, env_req,
                                                    aid),
 
-        "words.schema.json": dict(base, title="quran-svg/words", type="object",
+        "words.schema.json": dict(base, title="quran-svg-elements/words", type="object",
             required=env_req + ["count", "fields", "rows"],
             properties=dict(env_props, count={"type": "integer"},
                 description={"type": "string"},
@@ -382,7 +468,7 @@ def build_schemas(out):
                                     {"type": "integer"}, {"type": "integer"},
                                     {"type": "string"}, {"type": "string"}]}})),
 
-        "page-words.schema.json": dict(base, title="quran-svg/page-words",
+        "page-words.schema.json": dict(base, title="quran-svg-elements/page-words",
             type="object",
             required=env_req + ["page", "view_box", "count", "words"],
             properties=dict(env_props,
@@ -408,7 +494,7 @@ def build_schemas(out):
                                 "maxItems": 4,
                                 "items": {"type": "number"}}}}})),
 
-        "version.schema.json": dict(base, title="quran-svg/version",
+        "version.schema.json": dict(base, title="quran-svg-elements/version",
             type="object",
             required=["schema", "schema_version", "edition", "profile",
                       "build_date", "counts"],
@@ -427,6 +513,21 @@ def build_schemas(out):
                         "counts": {"type": "object"},
                         "compression": {"type": "object"}}),
     }
+    if letters:
+        cnt = {"type": "integer", "minimum": 0}
+        pg = schemas["pages.schema.json"]["properties"]["pages"]["items"]
+        pg["properties"].update(letters=cnt, letters_unsplit=cnt)
+        pg["required"] = pg["required"] + ["letters", "letters_unsplit"]
+        pw = schemas["page-words.schema.json"]
+        pw["properties"].update(letters=cnt, letters_unsplit=cnt)
+        pw["required"] = pw["required"] + ["letters", "letters_unsplit"]
+        wi = pw["properties"]["words"]["items"]
+        wi["properties"]["letters"] = dict(cnt, description=(
+            "how many <g class=\"letter\"> the word group holds (FORMAT.md §6.9)"))
+        wi["required"] = wi["required"] + ["letters"]
+        vs = schemas["version.schema.json"]
+        vs["properties"]["letters"] = {"type": "object"}
+        vs["required"] = vs["required"] + ["letters"]
     for name, doc in schemas.items():
         jdump(doc, os.path.join(sd, name))
     return sorted(schemas)
@@ -482,7 +583,7 @@ const hits = idx.rows.filter(r => fold(r[col.search]).includes(fold('الرحم�
 | `schema/*.schema.json` | JSON Schema (2020-12) for every data file above |
 | `VERSION.json` | schema version, build date, source commits, corpus counts |
 | `CHECKSUMS.txt` | sha256 of every other file — `sha256sum -c CHECKSUMS.txt` |
-| `LICENSE` | CC0 1.0 for this project's own contribution; the publishers' terms for the ink |
+| `LICENSE` | CC BY 4.0 for this project's own contribution; the publishers' terms for the ink |
 | `NOTICE.md` | source editions, attribution and the publishers' grants |
 {lib_row}
 ## Naming rules
@@ -577,13 +678,13 @@ in the page it names.
 ARCHIVE_SECTION = """\
 ## Taking the whole corpus at once
 
-`{bundle}.tar.gz` sits **beside** this directory, with its own `.sha256`. It
+`{archive}.tar.gz` sits **beside** this directory, with its own `.sha256`. It
 holds the raw bundle — every file you see here except the `.br` and `.gz`
 copies, which a bulk downloader does not need. One request instead of
 {file_count}.
 
 ```sh
-tar xzf {bundle}.tar.gz
+tar xzf {archive}.tar.gz
 cd {bundle} && sha256sum -c CHECKSUMS.txt
 ```
 
@@ -592,22 +693,130 @@ so it cannot also be listed in it.
 
 """
 
-LICENSE_PLACEHOLDER = """\
-PLACEHOLDER — NOT A LICENCE
-===========================
 
-No licence has been chosen for this bundle yet, and no terms are stated here.
 
-Nothing in this file grants any permission. Until this file is replaced with a
-real licence text by the copyright holder, treat the contents of this bundle as
-"all rights reserved" and ask before redistributing.
+# ------------------------------------------------------------------- licence
 
-The Quranic text and the page artwork have their own provenance, recorded in
-VERSION.json and in schema/FORMAT.md; their terms are not this file's to state.
+# What the bundle's own LICENSE says about each top-level entry it ships.
+#
+# The repository root LICENSE is the ONE source of truth for the terms — the
+# waqf dedication, CC BY 4.0, the attribution waiver, the King Fahd Complex's
+# grant, the warranty disclaimer, the full texts. None of that is restated
+# here and none of it is rewritten.
+#
+# What IS rewritten is the coverage table, because the root table describes a
+# repository and the bundle is not one. The root table names `.cache/`,
+# `.github/`, `conformance/`, `docs/` and `tools/` — not one of which is in
+# the bundle — and names none of `pages/`, `index/` or `schema/`, which is all
+# the bundle contains. Copying it verbatim ships a licence whose own table
+# describes an artifact the reader does not have. That is the same defect as
+# the placeholder v1.0.0 shipped, only quieter: a licence file that does not
+# describe what it sits next to.
+#
+# NOTICE.md is already written bundle-side ("Every top-level entry in the
+# bundle is named above") and ships verbatim.
+BUNDLE_COVERAGE = {
+    "pages/":        "CC BY 4.0 for the decomposition; the printed ink is the "
+                     "King Fahd Complex's — see NOTICE.md",
+    "index/":        "CC BY 4.0",
+    "schema/":       "CC BY 4.0",
+    "lib/":          "MIT",
+    "VERSION.json":  "CC BY 4.0",
+    "CHECKSUMS.txt": "CC BY 4.0",
+    "README.md":     "CC BY 4.0",
+    "NOTICE.md":     "CC BY 4.0  — what the licence covers, and what it cannot",
+    "LICENSE":       "this file",
+}
 
-If you are the copyright holder: replace this file wholesale, and re-run
-tools/build_bundle.py so CHECKSUMS.txt matches.
-"""
+# The coverage block in the root LICENSE, delimited by its heading rule and by
+# the sentence that closes it. Both are matched exactly: if either moves, the
+# build stops rather than shipping the repository's table in the bundle.
+_COVER_HEAD = "WHAT IS COVERED BY WHAT\n" + "\u2550" * 79 + "\n"
+_COVER_TAIL = "Where a directory or file carries its own LICENSE or NOTICE"
+
+
+def bundle_licence(bundle, licence_text):
+    """The root licence with a coverage table describing THIS bundle.
+
+    Raises if the block cannot be found, or if the bundle ships a top-level
+    entry `BUNDLE_COVERAGE` does not classify — the org policy is that every
+    top-level entry is named in the licensing files, and a new directory
+    appearing in the bundle must fail the build, not go out unnamed.
+    """
+    head = licence_text.find(_COVER_HEAD)
+    tail = licence_text.find(_COVER_TAIL)
+    if head < 0 or tail < 0 or tail < head:
+        raise SystemExit(
+            "LICENSE: the 'WHAT IS COVERED BY WHAT' block was not found where "
+            "expected. The bundle's coverage table is generated from it; "
+            "refusing to ship the repository's table inside the bundle.")
+
+    present = []
+    for name in sorted(os.listdir(bundle)):
+        if name.startswith("."):
+            continue
+        present.append(name + "/" if os.path.isdir(os.path.join(bundle, name))
+                       else name)
+    # written after this function runs, so it is never on disk yet
+    if "CHECKSUMS.txt" not in present:
+        present.append("CHECKSUMS.txt")
+    present.sort()
+
+    unknown = [n for n in present if n not in BUNDLE_COVERAGE]
+    if unknown:
+        raise SystemExit(
+            "these bundle entries are not named in BUNDLE_COVERAGE: %s. Every "
+            "top-level entry must be classified in the licence before it "
+            "ships." % ", ".join(unknown))
+
+    # the rest of the licence is hard-wrapped at 79; the table follows suit,
+    # continuation lines hanging under the description rather than the name
+    width = max(len(n) for n in present) + 2
+    rows = ""
+    for n in present:
+        wrapped = textwrap.wrap(BUNDLE_COVERAGE[n], 77 - width) or [""]
+        rows += "  %-*s%s\n" % (width, n, wrapped[0])
+        for cont in wrapped[1:]:
+            rows += "  %s%s\n" % (" " * width, cont)
+    return licence_text[:head] + _COVER_HEAD + "\n" + rows + "\n" \
+        + licence_text[tail:]
+
+
+def write_licence(bundle):
+    """LICENSE + NOTICE.md into the bundle. A missing one stops the build.
+
+    v1.0.0 shipped a placeholder reading "no licence has been chosen ... treat
+    the contents as all rights reserved", because the bundle was built before
+    the root LICENSE existed and released fifty minutes after it landed. The
+    builder substituted rather than stopped. Publishing 108 MB that grants
+    nothing is strictly worse than failing, so there is no fallback now.
+
+    Both files come from DOCS (the checkout this file really lives in), not
+    ROOT: ROOT is the artwork/data root and is overridable with QSVG_ROOT,
+    which made the bundle's licence depend on where the artwork happened to be
+    checked out. They are version-controlled here, in the pipeline repo.
+
+    They ship together. LICENSE alone would appear to cover the printed
+    artwork; NOTICE.md alone would state an exclusion from nothing.
+    """
+    for name, why in (
+            ("LICENSE", "it is the terms the bundle is published under"),
+            ("NOTICE.md", "it states what the licence does NOT cover"),
+    ):
+        src = os.path.join(DOCS, name)
+        if not os.path.exists(src):
+            raise SystemExit("%s is missing from %s: %s, and the two must ship "
+                             "together." % (name, DOCS, why))
+
+    notice = io.open(os.path.join(DOCS, "NOTICE.md"), encoding="utf-8").read()
+    io.open(os.path.join(bundle, "NOTICE.md"), "w",
+            encoding="utf-8").write(notice)
+
+    lic = io.open(os.path.join(DOCS, "LICENSE"), encoding="utf-8").read()
+    # the KFGQPC block speaks of "this repository"; in the bundle it is not one
+    lic = lic.replace("fonts in this repository", "fonts in this bundle")
+    io.open(os.path.join(bundle, "LICENSE"), "w",
+            encoding="utf-8").write(bundle_licence(bundle, lic))
 
 
 # --------------------------------------------------------------------- build
@@ -619,11 +828,137 @@ def human(n):
         n /= 1024.0
 
 
+def _letters_input_digest(letters_dir):
+    """sha256 over the 604 letter pages as read (in page order): names the letter build the
+    bundle was made from without a path or a clock in any shipped file."""
+    h = hashlib.sha256()
+    for p in range(1, 605):
+        h.update(("%03d\n" % p).encode())
+        with open(os.path.join(letters_dir, "%03d.svg" % p), "rb") as fh:
+            h.update(hashlib.sha256(fh.read()).digest())
+    return h.hexdigest()
+
+
+_TL = __import__("collections").Counter()
+
+
+def stage_letter_pages(letters_dir, word_stage, bundle_pages, profile, jobs, say):
+    """Put the letter build's pages into the bundle and prove them against the word build.
+
+    Each page goes through bundle_letters.to_production (production) or is copied as built
+    (dev), then is proven against the word page staged from the current word build. Any
+    page that fails stops the build: a letter build cut over a different word build would
+    otherwise ship silently. Returns the total letter count."""
+    from concurrent.futures import ProcessPoolExecutor
+    missing = [p for p in range(1, 605)
+               if not os.path.exists(os.path.join(letters_dir, "%03d.svg" % p))]
+    if missing:
+        raise SystemExit("letter build %s lacks %d pages, e.g. %s"
+                         % (letters_dir, len(missing), missing[:5]))
+    for p in range(1, 605):
+        with open(os.path.join(letters_dir, "%03d.svg" % p), encoding="utf-8") as fh:
+            svg = fh.read()
+        if 'data-decomposition="letter"' not in svg[:2000]:
+            raise SystemExit("%s/%03d.svg is not a letter page" % (letters_dir, p))
+        if os.environ.get("QSVG_BUNDLE_TEXTLINK", "1") != "0":
+            # one KFGQPC character, one element (bundle_letters.text_link; Abdullah 2026-10-23)
+            svg = bundle_letters.text_link(svg, _TL)
+        if bundle_letters.hizb_on():
+            # the hizb sign ۞ is text, its rosette that text's ink (bundle_letters.hizb_link;
+            # Abdullah 2026-10-31). QSVG_BUNDLE_HIZB=0 restores the earlier bundle.
+            svg = bundle_letters.hizb_link(svg, _TL)
+        if profile == "production":
+            svg = bundle_letters.to_production(svg)
+        with open(os.path.join(bundle_pages, "%03d.svg" % p), "w", encoding="utf-8") as fh:
+            fh.write(svg)
+    if _TL:
+        say("    text link: %s" % ", ".join("%s %d" % kv for kv in sorted(_TL.items())))
+    if profile != "production":
+        say("    (dev profile: letter pages copied as built; the proof runs on production)")
+        return None
+    say("    proving the letter pages against the word build…")
+    bad, n, relabel = {}, 0, []
+    with ProcessPoolExecutor(jobs) as ex:
+        for page, probs, nl in ex.map(bundle_letters.prove_page_files, [
+                (p, os.path.join(bundle_pages, "%03d.svg" % p),
+                 os.path.join(word_stage, "%03d.svg" % p)) for p in range(1, 605)]):
+            n += nl
+            relabel += ["p%03d %s" % (page, x) for x in probs.pop("relabel", [])]
+            if probs:
+                bad[page] = probs
+    # a path drawn exactly as the word page draws it under another label (the fused-hamza
+    # sites): not an ink change, so not a failure -- but never silent
+    for x in relabel:
+        say("    relabelled (same ink, other label): %s" % x)
+    if bad:
+        for page in sorted(bad)[:20]:
+            say("    p%03d %s" % (page, {k: v[:3] for k, v in bad[page].items()}))
+        raise SystemExit("letter pages fail the proof against the word build on %d pages"
+                         % len(bad))
+    say("    604 of 604 pages proven; %d letter groups" % n)
+    return n
+
+
+# Inputs the pipeline reads from $QSVG_ROOT/.cache and cannot correctly do
+# without. Each is read behind an `os.path.exists(...) else {}` in
+# assign_words.py, so when one is absent the build does not fail — it produces a
+# plausible, quietly wrong bundle.
+#
+# That is not hypothetical. On 2026-09-12 the two digitalkhatt databases were
+# absent (a history rewrite had removed them from the repository and nothing
+# declared them as inputs), and the build emitted 604 pages with **no surah
+# headers at all**, a valid CHECKSUMS.txt and a correct LICENSE, exit code 0.
+# The loss was found only by diffing the result against the published release.
+#
+# Checking here rather than at each reader is deliberate: the readers are lazy
+# and per-page, so a missing file surfaces (if at all) deep inside a parallel
+# map over 604 pages, while this runs once, before any work, and names
+# everything that is missing at once.
+REQUIRED_CACHE_INPUTS = [
+    ("digitalkhatt/digital-khatt-15-lines.db",
+     "surah-name and basmalah banners (QUL Mushaf layouts id 21)"),
+    ("digitalkhatt/digital-khatt-v2.db",
+     "banner surah attribution and DK word text (QUL Digital Khatt V2, word by word)"),
+    # this branch's names for the word-by-word inputs (public main renamed the
+    # directory to word_by_word_translation/ with the word build; see
+    # docs/shipping/RELEASE-v1.2.0.md on the word-build gap)
+    ("wbw/hafs.json", "per-word script forms (KFGQPC word-by-word release)"),
+    ("wbw/wid_to_w.json", "word id -> cross-mushaf number (data-w); the emitter refuses a word it lacks"),
+    ("marks/labels.json", "shape labels shipped as data-mark values"),
+    ("letter-widths.json", "letter width calibration"),
+    ("qcf_widths.json", "QCF width table"),
+]
+
+
+def check_cache_inputs(root):
+    """Fail before building if a required .cache input is absent.
+
+    A missing input here costs a 25-minute build and a wrong 108 MB artefact;
+    this costs one stat() each.
+    """
+    missing = [(rel, why) for rel, why in REQUIRED_CACHE_INPUTS
+               if not os.path.exists(os.path.join(root, ".cache", rel))]
+    if missing:
+        raise SystemExit(
+            "required build inputs are missing from %s/.cache:\n%s\n\n"
+            "These are read behind existence checks that fall back to empty, so "
+            "building without them yields a bundle that looks complete and is "
+            "not. Restore them (the digitalkhatt databases are a QUL export) "
+            "before building."
+            % (root, "\n".join("  %-46s %s" % (rel, why)
+                               for rel, why in missing)))
+
+
 def build(out_root, *, profile="production", jobs=32, gzip_pages=True,
           brotli_pages=True, archive=True, lib=None, reuse_pages=False,
-          quiet=False):
+          quiet=False, letters=None, letters_label=None, stage_cache=None,
+          vocab="branch"):
     if brotli is None and brotli_pages:
         raise SystemExit("brotli module not installed; --no-brotli to skip")
+    global SCHEMA_VERSION
+    SCHEMA_VERSION = SCHEMA_VERSION_LETTERS if letters else SCHEMA_VERSION_WORDS
+
+    check_cache_inputs(ROOT)
 
     bundle = os.path.join(out_root, BUNDLE_NAME)
     if os.path.isdir(bundle):
@@ -638,11 +973,19 @@ def build(out_root, *, profile="production", jobs=32, gzip_pages=True,
     # minutes; --reuse-pages is for iterating on the packaging alone.
     say("1/7 emitting %s-profile pages%s…"
         % (profile, "" if not reuse_pages else " (reusing the cache)"))
-    stage = emit_pages.emit(EDITION, profile, 1, 604, jobs=jobs,
-                            force=not reuse_pages, quiet=quiet)
-    for p in range(1, 605):
-        shutil.copyfile(os.path.join(stage, "%03d.svg" % p),
-                        os.path.join(bundle, "pages", "%03d.svg" % p))
+    # with letters the word pages are still emitted: they are what the letter pages are
+    # proven against, always in the production profile
+    stage = emit_pages.emit(EDITION, "production" if letters else profile, 1, 604,
+                            jobs=jobs, cache=stage_cache, force=not reuse_pages,
+                            quiet=quiet)
+    if letters:
+        say("    letter layer from %s" % letters)
+        stage_letter_pages(letters, stage, os.path.join(bundle, "pages"), profile,
+                           jobs, say)
+    else:
+        for p in range(1, 605):
+            shutil.copyfile(os.path.join(stage, "%03d.svg" % p),
+                            os.path.join(bundle, "pages", "%03d.svg" % p))
 
     # ---- 2. read the pages back (they are the authority) --------------
     say("2/7 reading %d pages for the index…" % 604)
@@ -657,12 +1000,12 @@ def build(out_root, *, profile="production", jobs=32, gzip_pages=True,
     manifest = json.load(open(
         os.path.join(ROOT, ".cache", "schema",
                      "edition-hafs-kfgqpc.json"), encoding="utf-8"))
-    counts = build_indexes(bundle, recs, manifest)
+    counts = build_indexes(bundle, recs, manifest, letters=bool(letters))
 
     # ---- 4. schema + docs ---------------------------------------------
     say("4/7 schemas and docs…")
-    build_schemas(bundle)
-    shutil.copyfile(os.path.join(REPO, "docs", "shipping", "FORMAT.md"),
+    build_schemas(bundle, letters=bool(letters))
+    shutil.copyfile(os.path.join(DOCS, "docs", "shipping", "FORMAT.md"),
                     os.path.join(bundle, "schema", "FORMAT.md"))
     tax = json.load(open(os.path.join(ROOT, ".cache", "schema",
                                       "mark-taxonomy.v2.json"),
@@ -672,20 +1015,8 @@ def build(out_root, *, profile="production", jobs=32, gzip_pages=True,
     tax["schema_version"] = SCHEMA_VERSION
     tax["edition"] = EDITION_ID
     jdump(tax, os.path.join(bundle, "schema", "mark-taxonomy.json"))
-    # The real licence, decided by Abdullah 2026-08-30: follow quran-svg's
-    # model — CC0 for our own contribution, the publishers' terms untouched for
-    # the ink. Copied from the repository root so there is ONE source of truth;
-    # the placeholder below is kept only as the fallback for a checkout that
-    # somehow lacks them, and a bundle built that way says so plainly.
-    _lic = os.path.join(ROOT, "LICENSE")
-    _notice = os.path.join(ROOT, "NOTICE.md")
-    if os.path.exists(_lic):
-        shutil.copyfile(_lic, os.path.join(bundle, "LICENSE"))
-    else:
-        with open(os.path.join(bundle, "LICENSE"), "w", encoding="utf-8") as fh:
-            fh.write(LICENSE_PLACEHOLDER)
-    if os.path.exists(_notice):
-        shutil.copyfile(_notice, os.path.join(bundle, "NOTICE.md"))
+    # The licence and the notice are emitted at step 7, once every top-level
+    # entry the bundle will ship actually exists — see write_licence().
 
     # optional: the JS library, when there is one to ship (--lib DIR)
     if lib and os.path.isdir(lib):
@@ -695,6 +1026,20 @@ def build(out_root, *, profile="production", jobs=32, gzip_pages=True,
             src = os.path.join(lib, f)
             if os.path.isfile(src) and not f.startswith("."):
                 shutil.copyfile(src, os.path.join(dest, f))
+
+    # ---- 4b. the vocabulary --------------------------------------------
+    # --vocab public: the names v1.1.2 ships (the terminology standard, public main
+    # 063dd858), applied to every page, sidecar, index, schema and the taxonomy as a
+    # text transform -- names only, no coordinate (tools/vocab_rename.py; measured
+    # .cache/reports/vocab_gap_2026-10-21.md). It runs AFTER the pages were read back
+    # (step 2) and the letter pages proven (step 1), so the readers above see this
+    # branch's names, and BEFORE compression and CHECKSUMS, so the .br/.gz twins and the
+    # digests describe the renamed files. VERSION.json and README.md are renamed where
+    # they are written (step 6).
+    if vocab == "public":
+        say("4b/7 vocabulary: the v1.1.2 names…")
+        import vocab_rename
+        vocab_rename.apply_bundle(bundle, pages=True, index=True, meta=False, say=say)
 
     # ---- 5. compression ------------------------------------------------
     targets = []
@@ -718,12 +1063,16 @@ def build(out_root, *, profile="production", jobs=32, gzip_pages=True,
     say("6/7 VERSION, README…")
     marks = sum(r["marks"] for r in recs)
     art_commit, art_dirty = git_commit(ROOT)
-    pipe_commit, pipe_dirty = git_commit(REPO)
+    # the tools' REAL place: under a data root `tools` is a link into the pipeline checkout, and
+    # the path of the link names the artwork clone (2026-11-22: both commits read as the artwork's)
+    pipe_commit, pipe_dirty = git_commit(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
     version = {
-        "schema": "quran-svg/version",
+        "schema": "quran-svg-elements/version",
         "schema_version": SCHEMA_VERSION,
         "edition": EDITION_ID,
         "print": manifest.get("print"),
+        "license": LICENSE_SPDX,
+        "rights": LICENSE_NOTE,
         "profile": profile,
         # a DATE, not a clock reading: two builds on the same day are identical
         "build_date": datetime.datetime.now(datetime.timezone.utc)
@@ -741,10 +1090,21 @@ def build(out_root, *, profile="production", jobs=32, gzip_pages=True,
             "words": counts["words"],
             "marks": marks,
             "rub_boundaries": counts["rub"],
+            "division_marks": counts["division_marks"],
         },
         "compression": {"brotli": bool(brotli_pages) and "quality 11",
                         "gzip": bool(gzip_pages) and "level 9, mtime 0"},
     }
+    if letters:
+        version["counts"]["letters"] = counts["letters"]
+        version["counts"]["letters_unsplit"] = counts["letters_unsplit"]
+        version["letters"] = {
+            "build": letters_label or "unlabelled",
+            "input_sha256": _letters_input_digest(letters),
+            "proof": "every page proven against the production word page of the same "
+                     "build: words, ink outside the words, uncut paths verbatim, cut "
+                     "pieces within 1/8 unit of their source (tools/bundle_letters.py)",
+        }
     jdump(version, os.path.join(bundle, "VERSION.json"))
 
     def sz(rel):
@@ -753,9 +1113,18 @@ def build(out_root, *, profile="production", jobs=32, gzip_pages=True,
     nfiles = 2 + sum(1 for _dp, _dn, fn in os.walk(bundle) for f in fn
                      if not f.endswith((".br", ".gz")))   # +README/+CHECKSUMS
     archive_section = "" if not archive else ARCHIVE_SECTION.format(
-        bundle=BUNDLE_NAME, file_count="{:,}".format(nfiles))
+        bundle=BUNDLE_NAME, archive=ARCHIVE_LETTERS if letters else ARCHIVE_WORDS,
+        file_count="{:,}".format(nfiles))
     lib_row = ("| `lib/` | the JavaScript helper library |\n"
                if os.path.isdir(os.path.join(bundle, "lib")) else "")
+    if letters:
+        lib_row += ("| *(letters)* | this is the **letter bundle**: every word group holds "
+                    "one `<g class=\"letter\">` per letter, with `data-at`, its offset in "
+                    "the word's `qpc` text. A word's ink is `g.word path`, no longer "
+                    "`g.word > path` — `schema/FORMAT.md` §6.9. The division of joined "
+                    "strokes into letters is the output of DigitalKhatt's "
+                    "medinamushafanalyzer, MIT licence (letter build `%s`) — `NOTICE.md` |\n"
+                    % (letters_label or "unlabelled"))
     readme = README.format(
         archive_section=archive_section, lib_row=lib_row,
         edition=EDITION_ID, print_name=manifest.get("print", ""),
@@ -769,8 +1138,15 @@ def build(out_root, *, profile="production", jobs=32, gzip_pages=True,
         search_all=sz("index/words.json.br") if brotli_pages else "—")
     with open(os.path.join(bundle, "README.md"), "w", encoding="utf-8") as fh:
         fh.write(readme)
+    if vocab == "public":
+        import vocab_rename
+        vocab_rename.apply_bundle(bundle, pages=False, index=False, meta=True, say=say)
 
-    # ---- 7. checksums, then the archive --------------------------------
+    # ---- 7. licence, checksums, then the archive -----------------------
+    # last, so the coverage table it generates sees every top-level entry the
+    # bundle actually ships — `lib/` included when --lib was passed
+    write_licence(bundle)
+
     say("7/7 checksums…")
     rows = []
     for dirpath, dirnames, filenames in os.walk(bundle):
@@ -790,7 +1166,7 @@ def build(out_root, *, profile="production", jobs=32, gzip_pages=True,
     arc = None
     if archive:
         say("    archive…")
-        arc = os.path.join(out_root, BUNDLE_NAME + ".tar.gz")
+        arc = os.path.join(out_root, (ARCHIVE_LETTERS if letters else ARCHIVE_WORDS) + ".tar.gz")
         members = []
         for dirpath, dirnames, filenames in os.walk(bundle):
             dirnames.sort()
@@ -846,11 +1222,29 @@ def main(argv=None):
     ap.add_argument("--lib", default=None,
                     help="directory of JS library files to ship as lib/")
     ap.add_argument("--quiet", action="store_true")
+    ap.add_argument("--letters", metavar="DIR", default=None,
+                    help="ship the letter layer from this letter build (NNN.svg pages from "
+                         "tools/emit_letters.py); also QSVG_BUNDLE_LETTERS=DIR, or =1 for "
+                         ".cache/letters-svg/hafs-kfqc. Off by default")
+    ap.add_argument("--stage", default=None, metavar="DIR",
+                    help="staging cache for the emitted word pages (default "
+                         "$QSVG_ROOT/.cache/bundle-pages)")
+    ap.add_argument("--letters-label", default=None,
+                    help="the letter build's name for VERSION.json (e.g. adopt12)")
+    ap.add_argument("--vocab", choices=("branch", "public"), default="branch",
+                    help="the vocabulary the bundle ships: 'branch' = this emitter's names "
+                         "as written; 'public' = the names v1.1.2 ships (the terminology "
+                         "standard), applied at bundle time by tools/vocab_rename.py")
     a = ap.parse_args(argv)
+    letters = a.letters
+    env = os.environ.get("QSVG_BUNDLE_LETTERS", "")
+    if not letters and env and env != "0":
+        letters = DEFAULT_LETTERS if env == "1" else env
     os.makedirs(a.out, exist_ok=True)
     build(a.out, profile=a.profile, jobs=a.jobs, gzip_pages=a.gzip,
           brotli_pages=a.brotli, archive=a.archive, lib=a.lib,
-          reuse_pages=a.reuse_pages, quiet=a.quiet)
+          reuse_pages=a.reuse_pages, quiet=a.quiet, letters=letters,
+          letters_label=a.letters_label, stage_cache=a.stage, vocab=a.vocab)
 
 
 if __name__ == "__main__":

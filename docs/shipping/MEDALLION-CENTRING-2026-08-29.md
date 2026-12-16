@@ -4,7 +4,7 @@
 centred, and whether they could all be fixed. They can, and they are: **12,290
 rings across the five mushafs were off-centre; 0 are now.**
 
-This is an **ARTWORK change**. It lives in `quranpedia/quran-svg` — the repo
+This is an **ARTWORK change**. It lives in `quran-ws/quran-svg` — the repo
 where you drew the rings — and **must be pushed upstream**. Nothing in the
 decomposition pipeline changed.
 
@@ -100,7 +100,7 @@ units, i.e. **1.6% of a ring's width**. `--tol 0.05` would take even those.
 ## What changed on disk
 
 **2,879 SVG files**, in the artwork clone
-`/home/abdullah/Dev/github.com/quranpedia/quran-svg` (branch `main`, on top of
+`/home/abdullah/Dev/github.com/quran-ws/quran-svg` (branch `main`, on top of
 `1b427fab`):
 
 | mushaf | files changed (of 722) |
@@ -204,7 +204,7 @@ These are pre-existing and were left alone:
 ## Reproducing
 
 ```bash
-cd <the quranpedia/quran-svg clone>
+cd <the quran-ws/quran-svg clone>
 export QSVG_ROOT=$PWD
 python3 tools/centre_medallions.py --proof --hist       # check, ~30 s on 32 cores
 python3 tools/centre_medallions.py --apply
@@ -217,6 +217,6 @@ marker's ring box, numeral box and offset.
 ## Push this upstream
 
 The change is in the artwork, not the pipeline. It needs to go to
-**`github.com/quranpedia/quran-svg`** — that is where the rings were drawn and
+**`github.com/quran-ws/quran-svg`** — that is where the rings were drawn and
 where every consumer of this artwork gets them from. Until it is pushed, only
 this machine has centred medallions.

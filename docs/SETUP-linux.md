@@ -7,19 +7,19 @@ both fail *silently or late*, so they are recorded here.
 ## The layout used on this machine
 
 ```
-Dev/github.com/quranpedia/quran-svg          the user's own clone — NOT touched
+Dev/github.com/quran-ws/quran-svg          the user's own clone — NOT touched
 Dev/github.com/AbdullahObaid/
     quran-svg-pipeline/                      this repo: the working set, git-tracked
     quran-svg-work/                          the DATA ROOT (QSVG_ROOT)
     MushafDatabase-Ligature-Based-SVG/       the outside reference
 ```
 
-`quran-svg-work` is a **sparse git worktree** of `quranpedia/quran-svg` pinned at
+`quran-svg-work` is a **sparse git worktree** of `quran-ws/quran-svg` pinned at
 `f8ea2002`, checking out only `mushafs/hafs` (491 MB of 6.7 GB), with the
 working set symlinked in:
 
 ```bash
-git -C ../../quranpedia/quran-svg worktree add --no-checkout --detach ../../AbdullahObaid/quran-svg-work f8ea2002
+git -C ../../quran-ws/quran-svg worktree add --no-checkout --detach ../../quran-ws/quran-svg-work f8ea2002
 git -C ../quran-svg-work sparse-checkout init --cone
 git -C ../quran-svg-work sparse-checkout set mushafs/hafs
 git -C ../quran-svg-work checkout

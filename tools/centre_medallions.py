@@ -40,7 +40,7 @@ and our independently computed numeral-box centre.
     python3 tools/centre_medallions.py --apply
     python3 tools/centre_medallions.py --hist --json /tmp/m.json
 
-Run it in the ARTWORK repo (`quranpedia/quran-svg`) and commit there; the
+Run it in the ARTWORK repo (`quran-ws/quran-svg`) and commit there; the
 decomposition then re-derives from the corrected source.  Nothing in the
 pipeline changes.
 """

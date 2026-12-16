@@ -14,6 +14,7 @@ rules where the two meet: the cache's uthmani must equal the page's
 `data-uthmani` for every word, or the build stops.
 """
 import os
+import re
 import sys
 import xml.etree.ElementTree as ET
 
@@ -24,6 +25,7 @@ ROOT = os.environ.get("QSVG_ROOT") or os.path.dirname(
 SVGNS = "{http://www.w3.org/2000/svg}"
 
 TEXT_FIELDS = ("uthmani", "rasm", "imlaei", "search", "qpc")
+HIZB_PREFIX = "\u06de\u00a0"       # bundle_letters.HIZB_PREFIX: the sign, a no-break space
 
 
 def text_forms(page, cache_dir=None):
@@ -51,7 +53,7 @@ def text_forms(page, cache_dir=None):
                             "rasm": quran_meta.rasm(w["uthmani"]),
                             "imlaei": w["imlaei"],
                             "search": quran_meta.rasm(w["imlaei"]),
-                            "qpc": w.get("qpc") or None}
+                            "qpc": w.get("qpc_out") or w.get("qpc") or None}
     return out
 
 
@@ -84,6 +86,38 @@ def _box_of(el, M):
             else:
                 stack.append((child, f))
     return box
+
+
+_HIZB_MARK = re.compile(r'<g class="(?:hizb-mark|division-mark)"([^>]*)>')
+_ATTR = re.compile(r'([\w:-]+)="([^"]*)"')
+
+
+def division_marks(path):
+    """The DRAWN rosettes (۞) of a page: a layer of its own, 199 in the mushaf against 240
+    rubʿ BOUNDARIES. The 41 boundaries without one all fall on an ayah 1, where the surah
+    header stands in its place. v1.0.0–v1.1.2 publish this list in index/divisions.json.
+
+    Read from the text, not the tree walk: in a letter build the rosette's group is the first
+    child of a word, which the walk does not descend into. The attributes are CONTEXT, not
+    series: `data-nisf` is the half (1 or 2), not the 1..60 ordinal `data-nisf-start` carries."""
+    out = []
+    for m in _HIZB_MARK.finditer(open(path, encoding="utf-8").read()):
+        a = dict(_ATTR.findall(m.group(1)))
+
+        def num(*names):
+            for n in names:
+                if a.get(n) is not None:
+                    return int(a[n])
+            return None
+        out.append({
+            "ayah": a.get("data-aid", a.get("data-ayah-key")),
+            "rub": num("data-rub", "data-rubu-al-hizb"),
+            "rub_in_hizb": num("data-rub-in-hizb", "data-rubu-al-hizb-in-hizb"),
+            "half": num("data-nisf"),
+            "hizb": num("data-hizb"),
+            "juz": num("data-juz"),
+        })
+    return out
 
 
 def read_page(path, page):
@@ -124,10 +158,18 @@ def read_page(path, page):
                 for f in TEXT_FIELDS:
                     rec[f] = child.get("data-" + f)
                 rec["box"] = _box_of(child, N)
+                # the letter layer (v1.2.0): how many <g class="letter"> the word holds and
+                # how many of them are an honest unsplit gap. Zero on a word-level page, and
+                # the index writes neither field then (build_bundle --letters).
+                rec["letters"] = rec["unsplit"] = 0
                 for node in child.iter():
                     if node.get("data-kind") == "mark" \
                             and not node.get("data-mark-part"):
                         marks += 1
+                    if _tag(node) == "g" and node.get("class") == "letter":
+                        rec["letters"] += 1
+                        if node.get("data-unsplit") == "1":
+                            rec["unsplit"] += 1
                 words.append(rec)
                 if rec["aid"] not in seen_aid:
                     seen_aid.add(rec["aid"])
@@ -162,6 +204,11 @@ def read_page(path, page):
             if rec is None:
                 raise RuntimeError("page %d: %s is on the page but not in the "
                                    "word cache" % (page, w["wid"]))
+            if w["uthmani"] != rec["uthmani"] and w["uthmani"] == HIZB_PREFIX + rec["uthmani"]:
+                # the bundle wrote the hizb sign into this word's text (bundle_letters.hizb_link):
+                # the display forms carry it, the folded keys (rasm, search) do not
+                rec = dict(rec, **{f: HIZB_PREFIX + rec[f] for f in ("uthmani", "imlaei", "qpc")
+                                   if rec.get(f)})
             if w["uthmani"] != rec["uthmani"]:
                 raise RuntimeError("page %d: %s data-uthmani %r != cache %r"
                                    % (page, w["wid"], w["uthmani"], rec["uthmani"]))
@@ -182,6 +229,7 @@ def read_page(path, page):
         "surahs": page_surahs,
         "banners": sorted(set(surahs)),
         "divisions": divisions,
+        "division_marks": division_marks(path),
     }
 
 

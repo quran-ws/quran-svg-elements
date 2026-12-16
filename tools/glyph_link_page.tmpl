@@ -1,0 +1,812 @@
+<title>KFGQPC Glyph Link</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{
+  --ink:#1c1b19;
+  --ground:#e9e5dc;
+  --panel:#f4f1ea;
+  --paper:#fbf9f4;
+  --rule:#cec8bb;
+  --dim:#6f6a60;
+  --accent:#0f6e63;
+  --linked:#0f6e63;
+  --shared:#a8791b;
+  --none:#a53228;
+  --glow:rgba(15,110,99,.16);
+  --sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --arab:"Amiri","Scheherazade New","Times New Roman",serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ink:#e8e4da; --ground:#15171a; --panel:#1d2024; --paper:#f4f1ea;
+    --rule:#31363c; --dim:#9a958a; --accent:#4cc4b4;
+    --linked:#0f6e63; --shared:#a8791b; --none:#a53228;
+    --glow:rgba(76,196,180,.22);
+  }
+}
+:root[data-theme="dark"]{
+  --ink:#e8e4da; --ground:#15171a; --panel:#1d2024; --paper:#f4f1ea;
+  --rule:#31363c; --dim:#9a958a; --accent:#4cc4b4;
+  --linked:#0f6e63; --shared:#a8791b; --none:#a53228;
+  --glow:rgba(76,196,180,.22);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);
+  font:400 15px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1560px;margin:0 auto;padding:18px 20px 64px}
+
+/* ---- masthead + page navigation ---- */
+header{display:flex;flex-wrap:wrap;gap:14px 26px;align-items:center;
+  padding-bottom:14px;border-bottom:1px solid var(--rule)}
+h1{margin:0;font:600 20px/1.2 var(--sans);letter-spacing:-.01em}
+.sub{margin:3px 0 0;color:var(--dim);font-size:13px;max-width:56ch}
+nav.pages{margin-left:auto;display:flex;gap:8px;align-items:center}
+nav.pages a,nav.pages button,.step{
+  font:500 12.5px/1 var(--sans);color:var(--ink);background:var(--panel);text-decoration:none;
+  border:1px solid var(--rule);border-radius:999px;padding:9px 14px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px}
+nav.pages a[aria-disabled="true"]{opacity:.35;pointer-events:none}
+nav.pages form{display:flex;gap:6px;align-items:center}
+nav.pages input{width:76px;font:500 13px/1 var(--mono);text-align:center;color:var(--ink);
+  background:var(--paper);border:1px solid var(--rule);border-radius:999px;padding:9px 10px}
+nav.pages input{color:#1c1b19}
+.mode[aria-pressed="true"]{background:var(--ink);color:var(--ground);border-color:var(--ink)}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ---- the numbers ---- */
+.figures{display:grid;gap:1px;background:var(--rule);border:1px solid var(--rule);
+  grid-template-columns:repeat(auto-fit,minmax(158px,1fr));margin:16px 0 18px}
+.fig{background:var(--panel);padding:11px 13px}
+.fig b{display:block;font:500 21px/1.15 var(--mono);font-variant-numeric:tabular-nums}
+.fig span{display:block;font-size:11.5px;color:var(--dim);margin-top:3px}
+.fig.good b{color:var(--accent)} .fig.warn b{color:var(--shared)}
+
+/* ---- working surface ---- */
+.surface{display:grid;grid-template-columns:minmax(0,1fr) 520px;gap:20px;align-items:start}
+@media (max-width:1180px){.surface{grid-template-columns:minmax(0,1fr)}}
+
+.sheet{background:var(--paper);border:1px solid var(--rule);padding:10px}
+.sheet svg{display:block;width:100%;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:11px;font-size:12.5px;color:var(--dim)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-inline-end:6px}
+.hint{font-size:12.5px;color:var(--dim);margin:8px 2px 0}
+
+/* ---- inspector ---- */
+.rail{position:sticky;top:16px;display:flex;flex-direction:column;gap:12px;
+  max-height:calc(100vh - 32px);overflow:auto}
+.card{background:var(--panel);border:1px solid var(--rule);padding:13px 14px}
+.card h2{margin:0 0 9px;font:600 11.5px/1 var(--sans);letter-spacing:.09em;
+  text-transform:uppercase;color:var(--dim);display:flex;align-items:center;gap:10px}
+.card h2 .spacer{margin-left:auto;display:flex;gap:6px}
+.step{padding:5px 10px;font-size:11.5px}
+
+.wordline{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.wordline .ar{font:400 33px/1.3 var(--arab);direction:rtl}
+.wordline .wid{font:400 12px/1 var(--mono);color:var(--dim)}
+.alt{margin:5px 0 0;font-size:12.5px;color:var(--dim)}
+.alt .ar{font-family:var(--arab);font-size:18px;direction:rtl;unicode-bidi:isolate}
+
+.wordink{margin-top:10px;background:var(--paper);border:1px solid var(--rule);padding:8px 8px 6px}
+.wordink .cap{margin:5px 2px 0;font:400 11px/1.3 var(--mono);color:#6f6a60;text-align:center;
+  direction:rtl;unicode-bidi:isolate}
+.wordink svg{display:block;width:100%;height:128px}
+
+.tallies{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--rule);
+  border:1px solid var(--rule);margin-top:11px}
+.tally{background:var(--panel);padding:7px 9px}
+.tally b{display:block;font:500 16px/1.2 var(--mono);font-variant-numeric:tabular-nums}
+.tally span{font-size:10.5px;color:var(--dim)}
+
+/* ---- the character cards: glyph + the ink cut for it ---- */
+.chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(152px,1fr));
+  gap:8px;margin-top:12px;direction:rtl}
+.chip{direction:ltr;border:1px solid var(--rule);background:var(--paper);color:#1c1b19;
+  padding:0;cursor:pointer;text-align:start;position:relative;overflow:hidden}
+.chip:hover,.chip.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+.chip .top{display:flex;align-items:center;gap:7px;padding:6px 8px 3px}
+.chip .g{font:400 24px/1.1 var(--arab);min-width:26px;text-align:center}
+.chip .meta{font:400 10px/1.35 var(--mono);color:#6f6a60}
+.chip .meta b{display:block;font-weight:500;color:#1c1b19}
+.chip .ink{display:block;position:relative;width:100%;height:78px;background:#fbf9f4}
+.chip .ink svg{display:block;width:100%;height:100%}
+/* A zoomed card cuts the neighbouring letters wherever the window falls, and a letter sliced
+   mid-stroke at a hard edge reads as a defect in the ink. Fading the last stretch into the
+   paper says "this continues" instead. The subject is centred, where this is fully clear. */
+.chip .ink::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 62% 66% at 50% 50%,
+             rgba(251,249,244,0) 60%, rgba(251,249,244,.92) 100%)}
+.chip[data-st="none"] .ink::after{background:none}
+.chip .bar{height:3px;background:var(--st)}
+.chip[data-st="linked"]{--st:var(--linked)}
+.chip[data-st="shared"]{--st:var(--shared)}
+.chip[data-st="none"]{--st:var(--none)}
+.chip[data-st="none"] .ink{background:repeating-linear-gradient(45deg,#f3efe6,#f3efe6 5px,#e9e3d6 5px,#e9e3d6 10px)}
+.chip[data-kind="mark"] .top{background:rgba(28,27,25,.045)}
+.chip .tag{position:absolute;top:5px;inset-inline-end:6px;font:500 9px/1 var(--sans);
+  letter-spacing:.06em;text-transform:uppercase;color:var(--st)}
+
+/* ---- the audit's own findings, on the word in front of you ---- */
+.flags{margin-top:11px;display:flex;flex-direction:column;gap:5px}
+.queue{max-height:190px;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
+.queue button{display:flex;align-items:baseline;gap:8px;width:100%;text-align:right;
+  background:none;border:0;border-radius:3px;padding:4px 6px;cursor:pointer;font:inherit;
+  color:inherit}
+.queue button:hover{background:var(--rule)}
+.queue button[aria-current="true"]{background:var(--rule);font-weight:600}
+.queue .ar{font-size:17px;line-height:1.5}
+.queue .n{margin-left:auto;font:600 10.5px/1 var(--sans);opacity:.65;letter-spacing:.05em}
+.queue .seen{opacity:.45}
+.verdicts{margin-top:10px;display:flex;flex-wrap:wrap;gap:5px}
+.verdicts button{flex:1 1 auto;padding:6px 9px;font:600 11px/1.3 var(--sans);cursor:pointer;
+  border:1px solid var(--rule);background:var(--panel);color:inherit;border-radius:3px}
+.verdicts button:hover{border-color:currentColor}
+.verdicts button[aria-pressed="true"]{background:currentColor;filter:none}
+.verdicts button.bad[aria-pressed="true"]{background:#b23c2e;border-color:#b23c2e;color:#fff}
+.verdicts button.ok[aria-pressed="true"]{background:#2f6d4f;border-color:#2f6d4f;color:#fff}
+.verdicts button.meh[aria-pressed="true"]{background:#6b6257;border-color:#6b6257;color:#fff}
+.vnote{margin:6px 0 0;font:400 11px/1.45 var(--sans);opacity:.7}
+.flag{display:flex;gap:9px;align-items:baseline;background:var(--paper);color:#1c1b19;
+  border:1px solid var(--rule);border-inline-start:3px solid var(--fc);padding:6px 9px;
+  font-size:12px;line-height:1.4}
+.flag b{font:500 10px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;
+  color:var(--fc);white-space:nowrap;padding-top:2px}
+.flag .ar{font-family:var(--arab);font-size:18px;line-height:1;min-width:18px;text-align:center}
+.flag[data-c="dot-side"]{--fc:#a53228}
+.flag[data-c="mark-orphan"]{--fc:#8a5a1b}
+.flag[data-c="size"]{--fc:#5b3a86}
+.flag[data-c="reversal"]{--fc:#26557a}
+.flag[data-c="nodes"]{--fc:#0a6e2e}
+.noflags{margin-top:11px;font-size:12.5px;color:var(--dim)}
+svg.page .word.flagged [data-kind="body"]{fill:#a53228}
+.chip.flagged{border-color:#a53228;box-shadow:0 0 0 3px rgba(165,50,40,.18)}
+.chip.flagged .tag{color:#a53228}
+.detail{margin-top:11px;border-top:1px solid var(--rule);padding-top:9px;font-size:13px;
+  min-height:70px}
+.detail dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 12px}
+.detail dt{color:var(--dim);font-size:12px}
+.detail dd{margin:0;font-family:var(--mono);font-size:12.5px;word-break:break-word}
+.empty{color:var(--dim);font-size:13px}
+
+svg.page .word{cursor:pointer}
+svg.page .word.sel [data-kind]{stroke:var(--accent);stroke-width:.4;paint-order:stroke}
+svg.page [data-kind].flash{fill:#c2410c !important}
+@media (prefers-reduced-motion:no-preference){svg.page [data-kind]{transition:fill .12s ease}}
+
+.note{margin-top:24px;padding-top:15px;border-top:1px solid var(--rule);
+  font-size:13px;color:var(--dim);max-width:80ch}
+.note code{font-family:var(--mono);font-size:12px;background:var(--panel);
+  border:1px solid var(--rule);padding:1px 4px}
+</style>
+
+<div class="wrap">
+<header>
+  <div>
+    <h1>KFGQPC Glyph Link</h1>
+    <p class="sub">Every character of the Printing Complex's text beside the ink cut for it.</p>
+  </div>
+  <nav class="pages" id="nav"></nav>
+</header>
+
+<div class="figures" id="figures"></div>
+
+<div class="surface">
+  <div>
+    <div class="sheet" id="sheet"><!--__SVG__--></div>
+    <div class="legend">
+      <span><i style="background:var(--linked)"></i>cut to its own shape</span>
+      <span><i style="background:var(--shared)"></i>ink present, still joined to its neighbours</span>
+      <span><i style="background:var(--none)"></i>no ink claimed</span>
+      <span>· each letter takes its own colour and its marks a pale wash of it, so a joined
+        run shows as one colour across several letters</span>
+    </div>
+    <p class="hint" id="hint"></p>
+  </div>
+
+  <aside class="rail">
+    <div class="card">
+      <h2>Needs a look
+        <span class="spacer">
+          <button class="step" id="prev-flag">&#8592;</button>
+          <button class="step" id="next-flag">&#8594;</button>
+        </span>
+      </h2>
+      <p class="vnote" id="queue-head"></p>
+      <div class="queue" id="queue"></div>
+    </div>
+
+    <div class="card">
+      <h2>Word
+        <span class="spacer">
+          <button class="step" id="prev-word">&#8592; previous</button>
+          <button class="step" id="next-word">next &#8594;</button>
+        </span>
+      </h2>
+      <div id="word-head"><p class="empty">Click any word in the page.</p></div>
+      <div class="wordink" id="word-ink" hidden></div>
+      <div class="tallies" id="tallies" hidden>
+        <div class="tally"><b id="t-linked">0</b><span>cut</span></div>
+        <div class="tally"><b id="t-shared">0</b><span>joined</span></div>
+        <div class="tally"><b id="t-none">0</b><span>no ink</span></div>
+        <div class="tally"><b id="t-marks">0</b><span>marks</span></div>
+      </div>
+      <div class="flags" id="flags"></div>
+      <div class="verdicts" id="verdicts" hidden>
+        <button class="bad" data-v="cut">Cut is wrong</button>
+        <button class="bad" data-v="letter">Wrong letter</button>
+        <button class="meh" data-v="unsure">Not sure</button>
+        <button class="ok" data-v="fine">Looks right</button>
+      </div>
+      <p class="vnote" id="verdict-note"></p>
+      <div class="chars" id="chars"></div>
+      <div class="detail" id="detail"><p class="empty">Hover a character for its code point and
+        the ink it owns.</p></div>
+    </div>
+  </aside>
+</div>
+
+<p class="note">Each card shows one character of the word's <code>data-qpc</code> and the ink
+the decomposition gives it, drawn in place against the rest of the word. The link is one
+attribute — <code>data-at</code>, the character's offset — on every
+<code>&lt;g class="letter"&gt;</code> and every <code>&lt;path data-kind="mark"&gt;</code> that
+can be placed without guessing; where two objects of the same name are unclaimed, neither is
+linked, because a wrong offset would claim a link to the wrong shape. A character marked
+<b>joined</b> has its ink in the file, drawn in one group with its neighbours because the
+cutter could not split that run.</p>
+</div>
+
+<script>
+/*__DATA__*/
+(function(){
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  var svg = document.querySelector('#sheet svg');
+  svg.classList.add('page');
+  var WORDS = window.WORDS || {};
+  var NAV = window.NAV || null;
+  var MATRIX = svg.firstElementChild ? svg.firstElementChild.getAttribute('transform') : null;
+  var order = Object.keys(WORDS);
+  // Ask the DOM for the transform rather than reading the first <g>'s matrix. Pages 1 and 2
+  // are framed differently from the rest -- the artwork's offset viewBox is folded into their
+  // page matrix -- so there is more than one transform between a word and the root, and
+  // assuming one puts their ink hundreds of units off the page.
+  // getCTM() lands in the VIEWPORT's pixels, which changes with the window; composing the two
+  // screen matrices lands in the root's own viewBox coordinates, which do not.
+  function toRoot(root, el){
+    var r, m;
+    try { r = root.getScreenCTM(); m = el.getScreenCTM(); } catch(e){ return null; }
+    return (r && m) ? r.inverse().multiply(m) : null;
+  }
+  function ctmString(el){
+    var m = toRoot(svg, el);
+    return m ? 'matrix(' + [m.a, m.b, m.c, m.d, m.e, m.f].join(' ') + ')' : null;
+  }
+  // An element's bbox in ROOT's own viewBox coordinates. The root has to be passed: the cards
+  // measure a group inside their own little <svg>, and measuring that against the page's svg
+  // instead put the highlight in a different coordinate system from the word it sits in --
+  // every card drew the same picture with a blob loose beside it.
+  function bboxIn(root, el){
+    var b, m;
+    try { b = el.getBBox(); } catch(e){ return null; }
+    m = toRoot(root, el);
+    if(!m || !b) return null;
+    var xs = [], ys = [];
+    [[b.x,b.y],[b.x+b.width,b.y],[b.x,b.y+b.height],[b.x+b.width,b.y+b.height]]
+      .forEach(function(p){
+        xs.push(m.a * p[0] + m.c * p[1] + m.e);
+        ys.push(m.b * p[0] + m.d * p[1] + m.f);
+      });
+    return {x: Math.min.apply(null, xs), y: Math.min.apply(null, ys),
+            width: Math.max.apply(null, xs) - Math.min.apply(null, xs),
+            height: Math.max.apply(null, ys) - Math.min.apply(null, ys)};
+  }
+  function outerOf(el){ return bboxIn(svg, el); }
+  var sel = null, selWid = null, flashed = [];
+
+  /* ---------- index: wid -> offset -> [elements carrying it] ---------- */
+  var index = {};
+  var groups = svg.querySelectorAll('g.word');
+  groups.forEach(function(g){
+    var wid = g.getAttribute('data-wid'); if(!wid) return;
+    var map = {};
+    g.querySelectorAll('[data-at]').forEach(function(el){
+      el.getAttribute('data-at').split(/\s+/).forEach(function(x){
+        if(x) (map[x] = map[x] || []).push(el);
+      });
+    });
+    index[wid] = map;
+  });
+
+  // A GLYPH's status is decided by the letter group that claims it -- a mark path carrying the
+  // same offset (a letter's dots, or the hamza inside أ) says nothing about whether that
+  // letter's body has been separated from its neighbours.
+  function statusOf(wid, i, kind){
+    var els = (index[wid]||{})[String(i)] || [];
+    if(kind === 'glyph') els = els.filter(function(e){ return e.tagName.toLowerCase() === 'g'; });
+    if(!els.length) return 'none';
+    for(var k=0;k<els.length;k++){
+      if(els[k].getAttribute('data-at').indexOf(' ') === -1) return 'linked';
+    }
+    return 'shared';
+  }
+  function inkFor(wid, i){ return (index[wid]||{})[String(i)] || []; }
+
+  /* ---------- show the page at the mushaf's ordinary type size ----------
+     Every page is drawn in the same 345x550 frame, but the book is not set at one size: pages
+     1 and 2 put the Fatiha and the opening of al-Baqara in a small block, smaller type filling
+     a quarter of the page, so fitted to that frame they come out half the size of every other
+     page with the rest of the panel empty.
+
+     So the frame is not the page, it is the INK: crop to what is drawn, then widen the crop
+     until the type is the size it is everywhere else. `window.TYPE.h` is this page's median
+     word height and `.ref` the mushaf's, both measured. On an ordinary page the ratio is 0.98
+     and this changes nothing visible; on page 2 it is 1.37. */
+  (function fitPage(){
+    var T = window.TYPE;
+    if(!T || !T.h) return;
+    var vb = (svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+    if(vb.length !== 4) return;
+    // the WORDS' bounds, not svg.getBBox() -- the frame also holds ayah medallions and the
+    // page's own furniture, and cropping to those leaves the text floating in empty paper
+    var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    groups.forEach(function(g){
+      var b = outerOf(g);
+      if(!b || (!b.width && !b.height)) return;
+      x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y);
+      x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height);
+    });
+    if(!isFinite(x0) || x1 <= x0) return;
+    var ink = {x: x0, y: y0, width: x1 - x0, height: y1 - y0};
+    var scale = T.ref / T.h;
+    var w = Math.min(vb[2], vb[2] / scale);
+    var h = Math.min(vb[3], Math.max(ink.height * 1.06, w * 0.28));
+    // never crop the ink away, and never open wider than the page itself
+    w = Math.min(Math.max(w, ink.width * 1.02), vb[2]);
+    h = Math.min(Math.max(h, ink.height * 1.02), vb[3]);
+    var cx = ink.x + ink.width / 2, cy = ink.y + ink.height / 2;
+    var x = Math.max(vb[0], Math.min(cx - w / 2, vb[0] + vb[2] - w));
+    var y = Math.max(vb[1], Math.min(cy - h / 2, vb[1] + vb[3] - h));
+    svg.setAttribute('viewBox', x + ' ' + y + ' ' + w + ' ' + h);
+  })();
+
+  /* ---------- page navigation ---------- */
+  if(NAV){
+    document.getElementById('nav').innerHTML =
+      '<a href="' + NAV.href.replace('{p}', Math.max(1, NAV.page - 1)) + '"' +
+        (NAV.page <= 1 ? ' aria-disabled="true"' : '') + '>&#8592; p' +
+        Math.max(1, NAV.page - 1) + '</a>' +
+      '<form id="jump"><input id="pg" type="number" min="1" max="' + NAV.last +
+        '" value="' + NAV.page + '" aria-label="page number">' +
+        '<button type="submit">Go</button></form>' +
+      '<a href="' + NAV.href.replace('{p}', Math.min(NAV.last, NAV.page + 1)) + '"' +
+        (NAV.page >= NAV.last ? ' aria-disabled="true"' : '') + '>p' +
+        Math.min(NAV.last, NAV.page + 1) + ' &#8594;</a>' +
+      '<button class="mode" id="m-status" aria-pressed="false">Colour by link</button>' +
+      '<button class="mode" id="m-letter" aria-pressed="false">Colour by letter</button>' +
+      '<button class="mode" id="m-flag" aria-pressed="false">Show audit flags</button>';
+    document.getElementById('jump').addEventListener('submit', function(ev){
+      ev.preventDefault();
+      var n = Math.min(NAV.last, Math.max(1, parseInt(document.getElementById('pg').value,10) || 1));
+      location.href = NAV.href.replace('{p}', n);
+    });
+  } else {
+    document.getElementById('nav').innerHTML =
+      '<span class="step">page ' + window.PAGE + '</span>' +
+      '<button class="mode" id="m-status" aria-pressed="false">Colour by link</button>' +
+      '<button class="mode" id="m-letter" aria-pressed="false">Colour by letter</button>' +
+      '<button class="mode" id="m-flag" aria-pressed="false">Show audit flags</button>';
+  }
+
+  /* ---------- the page's own tallies ---------- */
+  var tot = {linked:0, shared:0, none:0, marks:0, marksLinked:0};
+  order.forEach(function(wid){
+    WORDS[wid].cells.forEach(function(c){
+      var st = statusOf(wid, c.i, c.kind);
+      if(c.kind === 'glyph') tot[st]++;
+      else { tot.marks++; if(st !== 'none') tot.marksLinked++; }
+    });
+  });
+  var glyphs = tot.linked + tot.shared + tot.none;
+  function pct(a,b){ return b ? (Math.round(a/b*1000)/10).toFixed(1) + '%' : '—'; }
+  document.getElementById('figures').innerHTML = [
+    ['good', pct(glyphs - tot.none, glyphs), 'of this page’s ' + glyphs + ' glyphs have ink'],
+    ['good', String(tot.linked), 'cut to a shape of their own'],
+    ['warn', String(tot.shared), 'still joined to a neighbour'],
+    ['', String(tot.none), 'with no ink at all'],
+    ['good', pct(tot.marksLinked, tot.marks), 'of ' + tot.marks + ' marks linked'],
+    ['', String(order.length), 'words on the page']
+  ].map(function(f){
+    return '<div class="fig ' + f[0] + '"><b>' + f[1] + '</b><span>' + f[2] + '</span></div>';
+  }).join('');
+
+  /* ---------- colouring modes ---------- */
+  var paths = Array.prototype.slice.call(svg.querySelectorAll('[data-kind]'));
+  var base = paths.map(function(p){ return p.getAttribute('fill') || '#231f20'; });
+  var HUES = ['#0f6e63','#9c3d1f','#2f4858','#7a5c00','#5b3a86','#0a6e2e',
+              '#8a2b52','#26557a','#8a5a1b','#3f6b18'];
+  var mode = null;
+  function cssVar(n){
+    return getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  }
+  function paint(){
+    if(!mode){ paths.forEach(function(p,i){ p.setAttribute('fill', base[i]); }); return; }
+    paths.forEach(function(p,i){
+      if(mode === 'letter'){
+        var g = p.closest('g.letter');
+        if(!g){ p.setAttribute('fill', base[i]); return; }
+        p.setAttribute('fill', HUES[(parseInt(g.getAttribute('data-index')||'0',10)) % HUES.length]);
+        return;
+      }
+      var host = p.hasAttribute('data-at') ? p : p.closest('[data-at]');
+      if(!host){ p.setAttribute('fill', cssVar('--none')); return; }
+      p.setAttribute('fill', host.getAttribute('data-at').indexOf(' ') === -1
+                     ? cssVar('--linked') : cssVar('--shared'));
+    });
+  }
+  function setMode(m){
+    mode = (mode === m) ? null : m;
+    document.getElementById('m-status').setAttribute('aria-pressed', mode === 'status');
+    document.getElementById('m-letter').setAttribute('aria-pressed', mode === 'letter');
+    paint();
+  }
+  document.getElementById('m-status').addEventListener('click', function(){ setMode('status'); });
+  document.getElementById('m-letter').addEventListener('click', function(){ setMode('letter'); });
+
+  // Every word `audit_letter_geometry` flagged, marked in the page. This is the audit's output
+  // shown where the defect is rather than as a count in a terminal, which is how every defect
+  // family this project has found was actually found.
+  var flagBtn = document.getElementById('m-flag');
+  var flagsOn = false;
+  flagBtn.addEventListener('click', function(){
+    flagsOn = !flagsOn;
+    flagBtn.setAttribute('aria-pressed', flagsOn);
+    groups.forEach(function(g){
+      var w = WORDS[g.getAttribute('data-wid')];
+      g.classList.toggle('flagged', flagsOn && !!(w && w.flags && w.flags.length));
+    });
+  });
+
+  /* ---------- drawing one word, and one character's cut inside it ----------
+     The clone keeps the page's own matrix, so a piece is drawn exactly where and how the print
+     draws it. The viewBox comes from the WORD's bounds, not the piece's: a fragment scaled to
+     fill its own box tells you nothing about which part of the letter it is, and the whole
+     point here is to see the cut. */
+  // One colour per LETTER GROUP, not per character: the group is what the cutter produced, so
+  // colouring by it shows where the cut actually fell. Ink no group owns keeps the print's own
+  // black -- word-level marks, and the words the letter pipeline skipped whole.
+  //
+  // A letter's MARKS take a pale wash of the same colour. Same colour because they belong to
+  // that letter and the eye should read them together; paler because they are not its body,
+  // and the body is what the cut is about -- a fatha sitting inside a letter's colour at full
+  // strength makes the letter look bigger than the ink the cutter actually gave it.
+  function lighten(hex, k){
+    var n = parseInt(hex.slice(1), 16);
+    var r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    return 'rgb(' + [r, g, b].map(function(v, i){
+      return Math.round(v + ([251, 249, 244][i] - v) * k);
+    }).join(',') + ')';
+  }
+  function letterHue(p, isHot){
+    var g = p.closest('g.letter');
+    var base = g ? HUES[(parseInt(g.getAttribute('data-index') || '0', 10)) % HUES.length]
+                 : '#231f20';
+    if(p.getAttribute('data-kind') !== 'mark') return base;
+    // the wash lifts when the mark is the thing being looked at -- a card whose subject is a
+    // fatha should not draw that fatha at its faintest
+    return lighten(base, isHot ? 0.22 : 0.45);
+  }
+
+  function draw(box, wordEls, hotEls, zoom){
+    box.innerHTML = '';
+    var s = document.createElementNS(SVGNS, 'svg');
+    s.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    var g = document.createElementNS(SVGNS, 'g');
+    // the transform the page itself gives this ink, taken from the DOM so p1 and p2's extra
+    // frame transform comes along with it
+    var tf = wordEls.length ? ctmString(wordEls[0].parentNode) : null;
+    if(tf) g.setAttribute('transform', tf);
+    var hot = new Set();
+    hotEls.forEach(function(e){
+      (e.tagName.toLowerCase() === 'path' ? [e]
+       : Array.prototype.slice.call(e.querySelectorAll('[data-kind]'))
+      ).forEach(function(p){ hot.add(p); });
+    });
+    var hotG = document.createElementNS(SVGNS, 'g');
+    wordEls.forEach(function(p){
+      var c = p.cloneNode(false);
+      var isHot = hot.size === 0 || hot.has(p);
+      // Every letter in its own colour, so the DIVISION is visible and not just the piece:
+      // a run the cutter could not split is one group, so it comes out as one colour across
+      // three letters, which is what `joined` means, shown rather than asserted.
+      c.setAttribute('fill', letterHue(p, isHot && hot.size > 0));
+      if(!isHot) c.setAttribute('opacity', '0.2');
+      (isHot && hot.size ? hotG : g).appendChild(c);
+    });
+    g.appendChild(hotG);
+    s.appendChild(g);
+    box.appendChild(s);
+
+    // getBBox on the <svg> root is already in outer space (children's transforms applied);
+    // getBBox on hotG, which carries no transform of its own, is still in the matrix's space.
+    var word = s.getBBox();
+    var view = word;
+    if(zoom && hot.size){
+      // Centred on the piece and zoomed in on it. Context still matters -- what is being
+      // judged is the CUT, and a fragment alone shows only the fragment -- so the window is
+      // the piece with room around it, and never so tight that a single dot fills the card.
+      // It is NOT clamped inside the word: clamping is what pushed the piece off-centre, and
+      // letting the rest of the word run off the edge is the whole point of centring.
+      var h = bboxIn(s, hotG) || word;
+      var cx = h.x + h.width / 2, cy = h.y + h.height / 2;
+      var w2 = Math.max(h.width * 2.2, word.width / 4);
+      var h2 = Math.max(h.height * 2.2, word.height / 4, w2 * 0.55);
+      w2 = Math.max(w2, h2 * 1.25);
+      view = {x: cx - w2 / 2, y: cy - h2 / 2, width: w2, height: h2};
+    }
+    var pad = Math.max(view.width, view.height) * 0.08 + 0.5;
+    s.setAttribute('viewBox', (view.x - pad) + ' ' + (view.y - pad) + ' ' +
+                   (view.width + pad * 2) + ' ' + (view.height + pad * 2));
+    return s;
+  }
+
+  /* ---------- selection ---------- */
+  function select(g){
+    if(sel) sel.classList.remove('sel');
+    sel = g; g.classList.add('sel');
+    selWid = g.getAttribute('data-wid');
+    var wid = selWid, w = WORDS[wid];
+    if(!w) return;
+    var wordPaths = Array.prototype.slice.call(g.querySelectorAll('[data-kind]'));
+
+    document.getElementById('word-head').innerHTML =
+      '<div class="wordline"><span class="ar">' + esc(w.qpc) + '</span>' +
+      '<span class="wid">' + esc(wid) + (w.w ? ' · w' + w.w : '') + '</span></div>' +
+      (w.uthmani && w.uthmani !== w.qpc
+        ? '<p class="alt">uthmani spells it <span class="ar">' + esc(w.uthmani) + '</span></p>'
+        : '');
+    var inkBox = document.getElementById('word-ink');
+    inkBox.hidden = false;
+    inkBox.innerHTML = '<div class="canvas"></div>' +
+      '<p class="cap" id="ink-cap">each letter in its own colour, its marks paler</p>';
+    var canvas = inkBox.querySelector('.canvas');
+    var drawBig = draw;
+    draw(canvas, wordPaths, []);
+    inkBox = canvas;
+
+    paintVerdict(); paintQueue();
+    var fl = w.flags || [];
+    var fbox = document.getElementById('flags');
+    fbox.innerHTML = fl.length
+      ? fl.slice().sort(function(a,b){ return b.score - a.score; }).map(function(f){
+          return '<div class="flag" data-c="' + f.check + '"><b>' + f.check + '</b>' +
+                 '<span class="ar">' + esc(f.ch) + '</span><span>' + esc(f.why) + '</span></div>';
+        }).join('')
+      : '<p class="noflags">No geometry flag on this word.</p>';
+    var flaggedIdx = {};
+    fl.forEach(function(f){ flaggedIdx[f.idx] = true; });
+
+    var counts = {linked:0, shared:0, none:0};
+    var box = document.getElementById('chars');
+    box.innerHTML = '';
+    w.cells.forEach(function(c){
+      var st = statusOf(wid, c.i, c.kind);
+      if(c.kind === 'glyph') counts[st]++;
+      var btn = document.createElement('button');
+      btn.className = 'chip';
+      btn.setAttribute('data-st', st);
+      btn.setAttribute('data-kind', c.kind);
+      btn.innerHTML =
+        '<span class="tag">' + (st === 'linked' ? 'cut' : st === 'shared' ? 'joined' : 'none') +
+        '</span>' +
+        '<span class="top"><span class="g">' + (c.kind === 'mark' ? '◌' : '') +
+        esc(c.ch) + '</span><span class="meta"><b>' + c.cp + '</b>at ' + c.i +
+        (c.lab ? ' · ' + esc(c.lab) : '') + '</span></span>' +
+        '<span class="ink"></span><span class="bar"></span>';
+      box.appendChild(btn);
+      // a card whose LETTER the audit flagged gets the same mark as the page does
+      var lg = (index[wid] || {})[String(c.i)] || [];
+      for (var q = 0; q < lg.length; q++) {
+        if (lg[q].tagName.toLowerCase() !== 'g') continue;
+        if (flaggedIdx[parseInt(lg[q].getAttribute('data-index') || '-1', 10)]) {
+          btn.classList.add('flagged');
+          break;
+        }
+      }
+      draw(btn.querySelector('.ink'), wordPaths, inkFor(wid, c.i), true);
+      var on = function(){
+        box.querySelectorAll('.chip.on').forEach(function(e){ e.classList.remove('on'); });
+        btn.classList.add('on');
+        var els = inkFor(wid, c.i);
+        flash(els);
+        // the big panel becomes the same picture, large enough to judge the cut by
+        draw(inkBox, wordPaths, els);
+        document.getElementById('ink-cap').textContent = els.length
+          ? c.ch + ' at ' + c.i + ' — its own ink solid, the rest of the word faded'
+          : c.ch + ' at ' + c.i + ' — nothing in the file claims it';
+        document.getElementById('detail').innerHTML =
+          '<dl><dt>character</dt><dd>' + esc(c.ch) + '</dd>' +
+          '<dt>code point</dt><dd>' + c.cp + '</dd>' +
+          '<dt>unicode</dt><dd>' + esc(c.name) + '</dd>' +
+          '<dt>offset</dt><dd>' + c.i + ' of ' + w.qpc.length + '</dd>' +
+          (c.lab ? '<dt>mark</dt><dd>' + esc(c.lab) + '</dd>' : '') +
+          '<dt>ink</dt><dd>' + (els.length ? esc(els.map(describe).join(', '))
+                                           : '— nothing claims it') + '</dd></dl>';
+      };
+      btn.addEventListener('mouseenter', on);
+      btn.addEventListener('focus', on);
+      btn.addEventListener('click', on);
+    });
+
+    document.getElementById('t-linked').textContent = counts.linked;
+    document.getElementById('t-shared').textContent = counts.shared;
+    document.getElementById('t-none').textContent = counts.none;
+    document.getElementById('t-marks').textContent =
+      w.cells.filter(function(c){ return c.kind === 'mark'; }).length;
+    document.getElementById('tallies').hidden = false;
+    document.getElementById('hint').textContent =
+      'Word ' + wid + ' — ' + w.cells.length + ' characters, ' +
+      counts.linked + ' cut to their own shape.';
+  }
+
+  function describe(e){
+    if(e.tagName.toLowerCase() === 'path')
+      return e.getAttribute('data-mark') || e.getAttribute('data-kind');
+    var n = (e.getAttribute('data-at')||'').split(/\s+/).length;
+    return 'letter ' + (e.getAttribute('data-text')||'') + (n > 1 ? ' (with ' + (n-1) + ' more)' : '');
+  }
+
+  function flash(els){
+    flashed.forEach(function(e){ e.classList.remove('flash'); });
+    flashed = [];
+    els.forEach(function(el){
+      (el.tagName.toLowerCase() === 'path' ? [el]
+       : Array.prototype.slice.call(el.querySelectorAll('[data-kind]'))
+      ).forEach(function(p){ p.classList.add('flash'); flashed.push(p); });
+    });
+  }
+
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+  // --- the page's own queue: every word that does not come out clean -----------------
+  // Two independent reasons, because the two audits are blind to different things. A
+  // geometry flag says a letter is the wrong shape, size or side; a `shared` or missing
+  // glyph says the CHARACTER never got its own ink at all, which no geometry check can
+  // see (a run that was never cut scores clean on every letter-level test -- CLAUDE.md).
+  function trouble(wid){
+    var w = WORDS[wid]; if(!w) return null;
+    var checks = {}; (w.flags || []).forEach(function(f){ checks[f.check] = 1; });
+    var joined = 0, noink = 0;
+    w.cells.forEach(function(c){
+      if(c.kind !== 'glyph') return;
+      var st = statusOf(wid, c.i, 'glyph');
+      if(st === 'shared') joined++; else if(st === 'none') noink++;
+    });
+    var n = Object.keys(checks).length;
+    if(!n && !joined && !noink) return null;
+    return {wid: wid, checks: Object.keys(checks), n: n, joined: joined, noink: noink,
+            rank: n * 10 + (joined ? 5 : 0) + (noink ? 3 : 0)};
+  }
+
+  var queue = order.map(trouble).filter(Boolean).sort(function(a, b){ return b.rank - a.rank; });
+  var verdicts = {};
+
+  function queueLabel(t){
+    var bits = [];
+    if(t.n) bits.push(t.n + (t.n > 1 ? ' checks' : ' check'));
+    if(t.joined) bits.push(t.joined + ' joined');
+    if(t.noink) bits.push(t.noink + ' no ink');
+    return bits.join(' · ');
+  }
+
+  function paintQueue(){
+    var head = document.getElementById('queue-head');
+    head.textContent = queue.length
+      ? queue.length + ' of ' + order.length + ' words on this page are not clean'
+      : 'every word on this page comes out clean';
+    document.getElementById('queue').innerHTML = queue.map(function(t){
+      return '<button data-wid="' + esc(t.wid) + '"' +
+             (verdicts[t.wid] ? ' class="seen"' : '') +
+             (t.wid === selWid ? ' aria-current="true"' : '') + '>' +
+             '<span class="ar">' + esc(WORDS[t.wid].qpc) + '</span>' +
+             '<span class="n">' + esc(queueLabel(t)) + '</span></button>';
+    }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('#queue button'), function(b){
+      b.addEventListener('click', function(){ jump(b.getAttribute('data-wid')); });
+    });
+  }
+
+  function jump(wid){
+    var g = svg.querySelector('g.word[data-wid="' + wid + '"]');
+    if(g){ select(g); g.scrollIntoView({block:'center', behavior:'smooth'}); }
+  }
+
+  function stepFlag(d){
+    if(!queue.length) return;
+    var k = queue.map(function(t){ return t.wid; }).indexOf(selWid);
+    jump(queue[Math.min(queue.length - 1, Math.max(0, (k < 0 ? -d > 0 ? queue.length : -1 : k) + d))].wid);
+  }
+  document.getElementById('prev-flag').addEventListener('click', function(){ stepFlag(-1); });
+  document.getElementById('next-flag').addEventListener('click', function(){ stepFlag(1); });
+
+  // --- his verdict, captured as DATA ---------------------------------------------------
+  // Recorded against the word and the build, never folded into the code. What he is asked
+  // for is a PICK -- nothing here is drawn by hand, because a mouse-drawn line carries a
+  // tremor that is not an opinion about where a letter ends (CLAUDE.md, ground rules).
+  function paintVerdict(){
+    var box = document.getElementById('verdicts');
+    box.hidden = !selWid;
+    var v = verdicts[selWid];
+    Array.prototype.forEach.call(box.querySelectorAll('button'), function(b){
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === v));
+    });
+    document.getElementById('verdict-note').textContent =
+      v ? 'saved — "' + v + '"' : (NAV ? 'Keys 1-4, or click. Saved as you go.' : '');
+  }
+
+  function sendVerdict(v){
+    if(!selWid) return;
+    var t = trouble(selWid), w = WORDS[selWid];
+    verdicts[selWid] = v;
+    paintVerdict(); paintQueue();
+    if(!NAV) return;                       // a standalone file has nowhere to post to
+    fetch('/api/flag', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({page: PAGE, wid: selWid, verdict: v, qpc: w.qpc,
+                            checks: t ? t.checks : [], joined: t ? t.joined : 0,
+                            noink: t ? t.noink : 0})})
+      .then(function(r){ if(!r.ok) throw 0; })
+      .catch(function(){
+        document.getElementById('verdict-note').textContent = 'NOT saved — the server refused';
+      });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('#verdicts button'), function(b){
+    b.addEventListener('click', function(){ sendVerdict(b.getAttribute('data-v')); });
+  });
+
+  function stepWord(d){
+    var k = order.indexOf(selWid);
+    var n = order[Math.min(order.length - 1, Math.max(0, (k < 0 ? 0 : k) + d))];
+    var g = svg.querySelector('g.word[data-wid="' + n + '"]');
+    if(g){ select(g); g.scrollIntoView({block:'center', behavior:'smooth'}); }
+  }
+  document.getElementById('prev-word').addEventListener('click', function(){ stepWord(-1); });
+  document.getElementById('next-word').addEventListener('click', function(){ stepWord(1); });
+  document.addEventListener('keydown', function(ev){
+    if(ev.target.tagName === 'INPUT') return;
+    if(ev.key === 'j' || ev.key === 'ArrowDown'){ stepWord(1); ev.preventDefault(); }
+    if(ev.key === 'k' || ev.key === 'ArrowUp'){ stepWord(-1); ev.preventDefault(); }
+    if(ev.key === 'n'){ stepFlag(1); ev.preventDefault(); }
+    if(ev.key === 'p'){ stepFlag(-1); ev.preventDefault(); }
+    var vk = {'1': 'cut', '2': 'letter', '3': 'unsure', '4': 'fine'}[ev.key];
+    if(vk){ sendVerdict(vk); ev.preventDefault(); }
+  });
+
+  groups.forEach(function(g){
+    g.addEventListener('click', function(ev){ ev.stopPropagation(); select(g); });
+  });
+
+  // open on a word worth looking at: the two spellings differ, or a run is still joined
+  // open on the word with the most agreeing flags: several independent checks on one word is
+  // this project's own standard for a defect, so that is what should be in front of you first
+  var opener = null, best = 0;
+  order.forEach(function(wid){
+    var n = ((WORDS[wid].flags || []).reduce(function(set, f){
+      set[f.check] = 1; return set; }, {}));
+    var k = Object.keys(n).length;
+    if(k > best){ best = k; opener = wid; }
+  });
+  if(!opener) order.forEach(function(wid){
+    if(opener) return;
+    var w = WORDS[wid];
+    if(w.cells.some(function(c){
+      return c.kind === 'glyph' && statusOf(wid, c.i, 'glyph') === 'shared'; })
+      && w.cells.length > 5) opener = wid;
+  });
+  if(queue.length) opener = queue[0].wid;
+  var g0 = svg.querySelector('g.word[data-wid="' + (opener || order[0]) + '"]');
+  if(g0) select(g0);
+  paintQueue();
+  if(NAV) fetch('/api/flags?page=' + PAGE).then(function(r){ return r.json(); })
+    .then(function(d){ verdicts = d || {}; paintVerdict(); paintQueue(); })
+    .catch(function(){});
+})();
+</script>

@@ -4,7 +4,7 @@
 The ten qiraat do not agree on where every ayah ends, so a mushaf's ayah identities can only
 be checked against the counting madhhab (``نظام العد``) its qiraa actually follows.  The
 mapping and the disputed boundaries come from the vendored
-`quranpedia/qiraat-ayah-map <https://github.com/quranpedia/qiraat-ayah-map>`_ dataset in
+`quran-ws/qiraat-ayah-map <https://github.com/quran-ws/qiraat-ayah-map>`_ dataset in
 ``tools/data/qiraat-ayah-map`` — see ``SOURCE.md`` there.
 
 The dataset states its boundaries relative to the Kufan reference: for a surah it lists the

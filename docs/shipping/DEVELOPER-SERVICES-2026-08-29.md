@@ -93,7 +93,7 @@ classified twice.
 - **(a) the bundle already covers it** → do not build it;
 - **(b) thin CDN convenience over the same files** → must beat "put the GitHub
   repo behind jsDelivr", which costs nothing and is already how this ecosystem
-  distributes data (verified: qpc-fonts, quranpedia/quran-svg and
+  distributes data (verified: qpc-fonts, quran-ws/quran-svg and
   MushafDatabase are all served that way today);
 - **(c) genuinely additive computation** → the service does work the consumer
   would otherwise have to do, or produces something too large to ship.
@@ -636,7 +636,7 @@ The choice is Abdullah's; the practical differences are these.
 | what a URL says | `quran.ws/v1/ayah/2:255.svg` — reads as a service; short matters when it is pasted into HTML | `quranpedia.net/svg/v1/…` — inherits recognition, but also a namespace already in use |
 | coupling | independent uptime, independent reputation; if the service is retired, nothing else is affected | ties the service's uptime to the main property's, in both directions |
 | discovery | starts at zero | starts with existing traffic and an existing developer audience |
-| coherence with the artwork's origin | none | the page artwork comes from `quranpedia/quran-svg`; serving it under the same name is a coherent story |
+| coherence with the artwork's origin | none | the page artwork comes from `quran-ws/quran-svg`; serving it under the same name is a coherent story |
 
 Two notes that are not preferences:
 

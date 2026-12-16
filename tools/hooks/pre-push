@@ -1,0 +1,63 @@
+#!/bin/sh
+# Refuse to push anything this clone is not allowed to publish.
+#
+# This clone is the lab notebook: `publish.deny` lists what must never leave it — the
+# drawings, the review data and verdicts, the sweeps, the scratchpad, the fonts. The only
+# way material should go out is `python3 tools/publish.py`, which copies an allowlisted
+# subset into a worktree and sets PUBLISH_OK.
+#
+# Install:  ln -sf ../../tools/hooks/pre-push .git/hooks/pre-push
+#
+# HARDENED 2026-09-17. The old hook matched the remote URL against a list of names and
+# nothing else, which fails open in two ways that both actually happened:
+#
+#   - the URL changed under it. AbdullahObaid/quran-svg-pipeline was renamed and
+#     transferred to quran-ws/quran-svg-elements; GitHub redirects, so a stale remote kept
+#     working while the guard's substring match was the only thing standing in the way.
+#   - it never looked at what was being pushed. The public repo carried a branch,
+#     archive/pre-rewrite, holding 109 files of docs/defects. A name-based guard cannot
+#     see that, because the problem is the CONTENT of the ref, not its destination.
+#
+# So this checks the tree being pushed against publish.deny, for every remote. A private
+# mirror is a fine thing to want, but it should be an explicit decision (PUBLISH_OK=1, or
+# PUSH_PRIVATE=1 below) rather than something a substring happens to permit.
+
+[ -n "$PUBLISH_OK" ] && exit 0
+
+root=$(git rev-parse --show-toplevel)
+deny="$root/publish.deny"
+url="$2"
+z=0000000000000000000000000000000000000000
+bad=""
+
+while read -r lref lsha rref rsha; do
+  [ "$lsha" = "$z" ] && continue                       # a deletion carries no tree
+  # the whole tree at the tip, not the diff: pushing a ref publishes everything in it
+  files=$(git ls-tree -r --name-only "$lsha" 2>/dev/null) || continue
+  [ -f "$deny" ] || continue
+  while IFS= read -r pat; do
+    case "$pat" in ''|'#'*) continue ;; esac
+    pat=${pat%/}
+    hit=$(printf '%s\n' "$files" | grep -m1 -E "^${pat}(/|$)" 2>/dev/null)
+    [ -n "$hit" ] && bad="$bad  $rref -> $hit
+"
+  done < "$deny"
+done
+
+if [ -n "$bad" ]; then
+  if [ -n "$PUSH_PRIVATE" ]; then
+    echo "pre-push: PUSH_PRIVATE is set — allowing a push that carries denied paths." >&2
+    echo "  remote: $url" >&2
+    exit 0
+  fi
+  echo "pre-push: refusing — this push carries paths that publish.deny forbids." >&2
+  printf '%s' "$bad" | sort -u | head -20 >&2
+  echo "" >&2
+  echo "  remote: $url" >&2
+  echo "  Publish with:  python3 tools/publish.py            # dry run" >&2
+  echo "                 python3 tools/publish.py -m '...' --push" >&2
+  echo "  If you really mean to mirror this clone somewhere private:" >&2
+  echo "                 PUSH_PRIVATE=1 git push <remote> <ref>" >&2
+  exit 1
+fi
+exit 0

@@ -39,7 +39,7 @@ page breaks, so `hafs` alone never identifies a page.
 
 ### Proposed: the root `<svg>` carries the identity
 
-Every value below comes from the vendored `quranpedia/qiraat-ayah-map` dataset
+Every value below comes from the vendored `quran-ws/qiraat-ayah-map` dataset
 (`tools/data/qiraat-ayah-map/`), which gives Arabic and English names for all
 ten qiraat, their rawis, and the counting systems. **Nothing here is invented.**
 
@@ -74,7 +74,7 @@ Two depths exist and will coexist for some time:
 
 | `data-decomposition` | what the file holds | which editions |
 |---|---|---|
-| `ayah` | page ink, ayah polygons and markers; nothing below the ayah | what `quranpedia/quran-svg` publishes today |
+| `ayah` | page ink, ayah polygons and markers; nothing below the ayah | what `quran-ws/quran-svg` publishes today |
 | `word` | every word, ligature and named mark addressable | Hafs, from this pipeline |
 
 **Put it on the page, not only in the catalogue.** A consumer holding one file

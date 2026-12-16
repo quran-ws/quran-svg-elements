@@ -19,7 +19,7 @@ page must be a fifteen-line grid). Treat a clean BREAK tier as "self-consistent"
 | `polygon_lib.py` | the shared geometry: markers, line grid, the generator, the scoring |
 | `audit_ayah_polygons.py` | reports violations in four tiers |
 | `build_ayah_polygons.py` | regenerates `svg/`, `json/` and `svg-br/` in place |
-| `data/qiraat-ayah-map/` | vendored from [quranpedia/qiraat-ayah-map](https://github.com/quranpedia/qiraat-ayah-map) (MIT) — see `SOURCE.md` |
+| `data/qiraat-ayah-map/` | vendored from [quran-ws/qiraat-ayah-map](https://github.com/quran-ws/qiraat-ayah-map) (MIT) — see `SOURCE.md` |
 
 ## Ground truth
 
@@ -77,3 +77,15 @@ per ayah instead of a stack of rectangles, and was corrected by hand.
 * Hafs, Douri and Shuʿbah state `markers.json` and `ayah:x`/`ayah:y` in page space. Qālūn and
   Warsh state theirs in a different frame, offset by a translation that varies page to page —
   fit it, never assume it.
+
+## The rest of this directory
+
+The sections above describe the ayah-polygon tools only. The word pipeline (`assign_words.py`,
+`emit_pages.py`), the letter layer (`build_letters_pipeline.sh` and the modules it runs: `build_letter_cuts.py`,
+`emit_letters.py`, `family_copy.py`, `scoreboard.py`, `scoreboard_drawn.py`, `judge_v4.py`, the
+`audit_letter*.py` and `audit_glyph_link.py` checks), the accuracy instrument (`eye_sample.py`,
+`eye_estimate.py`) and the bundle tools (`build_bundle.py`, `bundle_letters.py`, `verify_bundle.py`,
+`audit_export.py`) are indexed in `docs/LETTERS.md`, `docs/LETTERS-STATE.md`, `docs/shipping/FORMAT.md`
+and the module list under "Reproducing the letters" in `docs/shipping/RELEASE-v1.2.0.md`. Each module's
+docstring says what it reads; the hand cuts, verdicts and trained model they score against live in the
+private working set, so the gate modules import from this tree but cannot score without those files.

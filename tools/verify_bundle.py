@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Validate a built bundle, and report its real sizes.
 
-    python3 tools/verify_bundle.py dist/quran-svg-hafs-kfgqpc
-    python3 tools/verify_bundle.py dist/quran-svg-hafs-kfgqpc --sizes
+    python3 tools/verify_bundle.py dist/quran-svg-elements-hafs-kfgqpc
+    python3 tools/verify_bundle.py dist/quran-svg-elements-hafs-kfgqpc --sizes
     python3 tools/verify_bundle.py --compare A B        # byte-identical?
+    python3 tools/verify_bundle.py B --full --words-ref STAGE   # + letter ink proof
 
 The checks, in order, each one a hard failure:
 
@@ -18,7 +19,19 @@ The checks, in order, each one a hard failure:
  8. CROSS-REFERENCE: every data-wid in the index resolves to a <g class="word">
     with that wid in the page the index names, and the page has no word the
     index lacks. Sampled by default, --full for all 604 pages;
- 9. the SVG's own word text matches the index's, on the sampled pages.
+ 9. the SVG's own word text matches the index's, on the sampled pages;
+10. THE LETTER LAYER (v1.2.0; only when VERSION.json says the bundle carries it):
+    every word group holding letter ink holds >= 1 <g class="letter"> and no body path
+    outside one; a letter group carries the production attribute set only, and no path
+    carries data-eid, data-sig or the letter build's data-fused flag; every data-at
+    is a valid code-point offset into the word's `qpc` text (the sidecar's), and no two
+    letter groups of a word claim the same one; the letter counts in the sidecar, in
+    pages.json and in VERSION.json agree with the SVG;
+11. with --words-ref DIR (production WORD pages of the same build): the letter pages draw
+    exactly the word pages' ink -- same words, everything outside the words byte-identical,
+    every uncut path verbatim, every cut piece covering its source to within 1/8 unit
+    (tools/bundle_letters.py prove_page); a path drawn exactly as the word page draws it
+    under another label is listed, not failed.
 
 Exit status is 0 only if every check passed.
 """
@@ -37,11 +50,48 @@ except ImportError:
 
 EXPECT_PAGES = 604
 EXPECT_WORDS = 77433      # 77,432 + the 37:130 split the print makes (docs/MAQTU-MAWSUL.md, 2026-08-31)
+if os.environ.get("QSVG_QTEXT") == "1":      # built on quran-text: the word count is its own
+    import json as _j
+    EXPECT_WORDS = _j.load(open(os.path.join(
+        os.environ.get("QSVG_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+        ".cache", "wbw", "quran-text-hafs.json"), encoding="utf-8"))["mushaf"]["word_count"]
 EXPECT_GLOBAL_WORDS = 77432   # ids in the word-by-word source (docs/HAFS-JSON-SOURCE.md)
 EXPECT_SURAHS = 114
 
 _FAIL = []
 _SKIP = []
+
+# The bundle may carry either vocabulary: this branch's names, or the v1.1.2 names once
+# tools/vocab_rename.py has run at bundle time (build_bundle --vocab public). The checks
+# read the word key and the text forms through these, so one verifier serves both.
+_WORD_KEY_ATTRS = ("data-wid", "data-word-key")
+_FIELDS_BRANCH = ["wid", "w", "page", "line", "uthmani", "search"]
+_FIELDS_PUBLIC = ["word_key", "w", "page", "line", "rasm_uthmani", "search"]
+# sidecar field -> the page attribute(s) that carry it, by vocabulary
+_FORMS = {"uthmani": ("data-uthmani", "data-rasm-uthmani"),
+          "rasm_uthmani": ("data-uthmani", "data-rasm-uthmani"),
+          "imlaei": ("data-imlaei", "data-rasm-imlai"),
+          "rasm_imlai": ("data-imlaei", "data-rasm-imlai"),
+          "rasm": ("data-rasm",), "search": ("data-search",), "qpc": ("data-qpc",)}
+
+
+def _wk(rec):
+    """A sidecar word record's key, under either vocabulary."""
+    return rec.get("wid") if "wid" in rec else rec.get("word_key")
+
+
+def _wk_attr(a):
+    """A word group's key from its attribute dict, under either vocabulary."""
+    for k in _WORD_KEY_ATTRS:
+        if k in a:
+            return a[k]
+    return None
+
+
+def _form_fields(rec):
+    """The five text-form fields as the sidecar names them."""
+    return [f for f in ("uthmani", "rasm_uthmani", "rasm", "imlaei", "rasm_imlai",
+                        "search", "qpc") if f in rec]
 
 
 def check(name, ok, detail=""):
@@ -71,7 +121,7 @@ def load(bundle, rel):
 # ------------------------------------------------------------------- checks
 
 def check_presence(bundle):
-    want = ["README.md", "VERSION.json", "CHECKSUMS.txt", "LICENSE",
+    want = ["README.md", "VERSION.json", "CHECKSUMS.txt", "LICENSE", "NOTICE.md",
             "index/pages.json", "index/surahs.json", "index/divisions.json",
             "index/words.json", "schema/FORMAT.md",
             "schema/mark-taxonomy.json", "schema/pages.schema.json",
@@ -182,7 +232,7 @@ def check_indexes(bundle):
     check("words.json wids are unique",
           len({r[0] for r in words["rows"]}) == len(words["rows"]))
     check("words.json declares its fields",
-          words.get("fields") == ["wid", "w", "page", "line", "uthmani", "search"],
+          words.get("fields") in (_FIELDS_BRANCH, _FIELDS_PUBLIC),
           str(words.get("fields")))
 
     total = 0
@@ -215,16 +265,17 @@ def check_indexes(bundle):
           json.dumps(v["counts"]))
 
     div = load(bundle, "index/divisions.json")
-    got = tuple(len(div[k]) for k in ("juz", "hizb", "nisf", "rub"))
+    rk = "rub" if "rub" in div else "rubu_al_hizb"       # either vocabulary
+    series = ("juz", "hizb", "nisf", rk)
+    got = tuple(len(div[k]) for k in series)
     check("divisions: 30 juz, 60 hizb, 60 nisf, 240 rubʿ",
           got == (30, 60, 60, 240), "%d/%d/%d/%d" % got)
     check("division series are numbered 1..N with no gaps",
           all([r[k] for r in div[k]] == list(range(1, len(div[k]) + 1))
-              for k in ("juz", "hizb", "nisf", "rub")))
+              for k in series))
     pages_of = {p["page"] for p in pages["pages"]}
     check("every division points at a real page",
-          all(r["page"] in pages_of for k in ("juz", "hizb", "nisf", "rub")
-              for r in div[k]))
+          all(r["page"] in pages_of for k in series for r in div[k]))
 
 
 def check_compressed(bundle, sample):
@@ -268,10 +319,11 @@ def check_crossrefs(bundle, sample):
         attrs = {}
         for m in _WORDG.finditer(svg):
             a = dict(re.findall(r'([\w-]+)="([^"]*)"', m.group(1)))
-            in_svg.append(a["data-wid"])
-            attrs[a["data-wid"]] = a
+            in_svg.append(_wk_attr(a))
+            attrs[_wk_attr(a)] = a
         idx_rows = by_page.get(p, [])
-        idx_wids = [r[col["wid"]] for r in idx_rows]
+        key_col = col["wid"] if "wid" in col else col["word_key"]
+        idx_wids = [r[key_col] for r in idx_rows]
         if set(idx_wids) - set(in_svg):
             bad_missing.append((p, sorted(set(idx_wids) - set(in_svg))[:3]))
         if set(in_svg) - set(idx_wids):
@@ -280,17 +332,22 @@ def check_crossrefs(bundle, sample):
             bad_order.append(p)
         side = load(bundle, "index/by-page/%03d.json" % p)
         for w in side["words"]:
-            a = attrs.get(w["wid"])
+            a = attrs.get(_wk(w))
             if not a:
                 continue
-            # the SVG carries data-uthmani on every profile and the other four
-            # forms on the dev profile only; compare whatever it carries
-            for f in ("uthmani", "rasm", "imlaei", "search", "qpc"):
-                if "data-" + f in a and a["data-" + f] != w[f]:
-                    bad_text.append((p, w["wid"], f))
-            for f in ("uthmani", "rasm", "imlaei", "search", "qpc"):
+            # the SVG carries data-uthmani (data-rasm-uthmani in the v1.1.2 names) on every
+            # profile and the other four forms on the dev profile only; compare whatever
+            # it carries
+            fields = _form_fields(w)
+            for f in fields:
+                for attr in _FORMS[f]:
+                    if attr in a and a[attr] != w[f]:
+                        bad_text.append((p, _wk(w), f))
+            if len(fields) != 5:
+                bad_forms.append((p, _wk(w), "fields=%s" % fields))
+            for f in fields:
                 if not w.get(f):
-                    bad_forms.append((p, w["wid"], f))
+                    bad_forms.append((p, _wk(w), f))
 
     check("every index wid exists in its page", not bad_missing,
           str(bad_missing[:2] or "none"))
@@ -313,10 +370,10 @@ def check_boxes(bundle, sample):
         for w in d["words"]:
             b = w["box"]
             if not b or b[2] <= b[0] or b[3] <= b[1]:
-                bad.append((p, w["wid"], "degenerate"))
+                bad.append((p, _wk(w), "degenerate"))
             elif not (vx - 1 <= b[0] and b[2] <= vx + vw + 1
                       and vy - 1 <= b[1] and b[3] <= vy + vh + 1):
-                bad.append((p, w["wid"], "outside viewBox"))
+                bad.append((p, _wk(w), "outside viewBox"))
     check("word boxes are inside the page and non-degenerate", not bad,
           "%d pages; bad %s" % (len(sample), bad[:3] or "none"))
 
@@ -357,8 +414,9 @@ def check_boxes_rendered(bundle, sample, per_page=6, scale=8):
             vx, vy, vw, vh = [float(x) for x in side["view_box"].split()]
             for w in rng.sample(side["words"],
                                 min(per_page, len(side["words"]))):
-                css = ('<style>path{display:none} g.word[data-wid="%s"] '
-                       'path{display:inline}</style>' % w["wid"])
+                css = ('<style>path{display:none} g.word[data-wid="%s"] path,'
+                       'g.word[data-word-key="%s"] path{display:inline}</style>'
+                       % (_wk(w), _wk(w)))
                 with open(svg_out, "w", encoding="utf-8") as fh:
                     fh.write(svg.replace('<g transform="matrix',
                                          css + '<g transform="matrix', 1))
@@ -368,7 +426,7 @@ def check_boxes_rendered(bundle, sample, per_page=6, scale=8):
                 im = Image.open(png_out).convert("L")
                 bb = im.point(lambda p: 255 if p < 200 else 0).getbbox()
                 if not bb:
-                    bad.append((pg, w["wid"], "no ink rendered"))
+                    bad.append((pg, _wk(w), "no ink rendered"))
                     continue
                 r = [bb[0] / scale + vx, bb[1] / scale + vy,
                      bb[2] / scale + vx, bb[3] / scale + vy]
@@ -376,7 +434,7 @@ def check_boxes_rendered(bundle, sample, per_page=6, scale=8):
                 n += 1
                 worst = max(worst, dev)
                 if dev > 0.35:
-                    bad.append((pg, w["wid"], round(dev, 3)))
+                    bad.append((pg, _wk(w), round(dev, 3)))
     check("word boxes vs a real render", not bad,
           "%d words; worst deviation %.3f units; bad %s"
           % (n, worst, bad[:3] or "none"))
@@ -399,7 +457,7 @@ def check_profile(bundle, sample):
     check("production profile: no ayahPolygon paths", not poly, str(poly[:5]))
     # since 2026-09-04 the four derived text forms ship in the sidecar only
     forms = [p for p in sample
-             if re.search(r'<g class="word"[^>]*data-(rasm|imlaei|search|qpc)=',
+             if re.search(r'<g class="word"[^>]*data-(rasm|rasm-imlai|imlaei|search|qpc)=',
                           open(os.path.join(bundle, "pages/%03d.svg" % p),
                                encoding="utf-8").read())]
     check("production profile: word groups carry data-wid + data-uthmani only",
@@ -413,6 +471,103 @@ def check_profile(bundle, sample):
           if 'viewBox="0 0 345 550"' not in open(
               os.path.join(bundle, "pages/%03d.svg" % p), encoding="utf-8").read()]
     check("every page uses viewBox 0 0 345 550", not vb, str(vb[:5]))
+
+
+# ------------------------------------------------------------------ letters
+
+_LETTER_ATTRS = {"class", "data-text", "data-index", "data-at", "data-unsplit"}
+
+
+def check_letters(bundle, sample, words_ref=None, jobs=1):
+    v = load(bundle, "VERSION.json")
+    if "letters" not in v:
+        return check("letter layer", None, "word-level bundle (VERSION.json has no letters)")
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import bundle_letters as BL
+    pages = {p["page"]: p for p in load(bundle, "index/pages.json")["pages"]}
+    noletter, attrs_bad, at_oob, at_dup, cnt_bad, w_cnt_bad = [], [], [], [], [], []
+    body_mark = []          # body paths that also name a mark: a letter whose only ink is its own sign (the dagger alif stroke; FORMAT §6.9)
+    n_letters = n_at = n_mark_at = 0
+    for p in sample:
+        svg = open(os.path.join(bundle, "pages/%03d.svg" % p), encoding="utf-8").read()
+        side = load(bundle, "index/by-page/%03d.json" % p)
+        qpc = {_wk(w): w["qpc"] or "" for w in side["words"]}
+        wl = {_wk(w): w.get("letters") for w in side["words"]}
+        page_letters = 0
+        for wid, _a, inner, _s, _e in BL.word_groups(svg):
+            lg = BL.letter_groups(inner)
+            page_letters += len(lg)
+            if wl.get(wid) != len(lg):
+                w_cnt_bad.append((p, wid, wl.get(wid), len(lg)))
+            if 'data-kind="body"' in inner:
+                loose = re.sub(r'<g class="letter"[^>]*>.*?</g>', "", inner, flags=re.S)
+                if not lg or 'data-kind="body"' in loose:
+                    noletter.append((p, wid))
+            q = qpc.get(wid, "")
+            seen = set()
+            for la, _li in lg:
+                extra = set(la) - _LETTER_ATTRS
+                if extra:
+                    attrs_bad.append((p, wid, sorted(extra)))
+                for x in (la.get("data-at") or "").split():
+                    n_at += 1
+                    x = int(x)
+                    if not 0 <= x < len(q):
+                        at_oob.append((p, wid, x))
+                    if x in seen:
+                        at_dup.append((p, wid, x))
+                    seen.add(x)
+            for pa in BL.paths(inner):
+                if "data-at" in pa:
+                    if pa.get("data-kind") == "mark":
+                        n_mark_at += 1
+                    if not 0 <= int(pa["data-at"]) < len(q):
+                        at_oob.append((p, wid, pa["data-at"]))
+                if "data-eid" in pa or "data-sig" in pa:
+                    attrs_bad.append((p, wid, "path data-eid/data-sig"))
+                if "data-fused" in pa:
+                    # the letter build's flag at the fused-hamza sites: dev only, stripped by
+                    # bundle_letters.to_production (its docstring says why)
+                    attrs_bad.append((p, wid, "path data-fused"))
+                if pa.get("data-kind") == "body" and "data-mark" in pa:
+                    body_mark.append("p%03d %s %s" % (p, wid, pa["data-mark"]))
+        n_letters += page_letters
+        if not (side.get("letters") == page_letters == pages[p].get("letters")):
+            cnt_bad.append((p, side.get("letters"), page_letters, pages[p].get("letters")))
+    check("letters: every word with letter ink holds letter groups, no loose body",
+          not noletter, "%d pages, %d letter groups; bad %s"
+          % (len(sample), n_letters, noletter[:3] or "none"))
+    check("letters: production attribute set only (groups; paths carry no eid/sig/fused)",
+          not attrs_bad, str(attrs_bad[:3] or "none"))
+    print("info letters: %d body paths also name a mark (letters whose own stroke is their body: the dagger alif, FORMAT §6.9)%s"
+          % (len(body_mark), (": " + "; ".join(body_mark[:6])) if body_mark else ""))
+    check("letters: every data-at is an offset into the word's qpc text", not at_oob,
+          "%d letter offsets, %d mark offsets; bad %s" % (n_at, n_mark_at, at_oob[:3] or "none"))
+    check("letters: no two letter groups of a word share an offset", not at_dup,
+          str(at_dup[:3] or "none"))
+    check("letters: sidecar/pages.json page counts match the SVG", not cnt_bad,
+          str(cnt_bad[:3] or "none"))
+    check("letters: sidecar word counts match the SVG", not w_cnt_bad,
+          str(w_cnt_bad[:3] or "none"))
+    tot = sum(pg.get("letters") or 0 for pg in pages.values())
+    check("letters: pages.json total == VERSION.json counts.letters",
+          tot == v["counts"].get("letters"), "%d vs %s" % (tot, v["counts"].get("letters")))
+    if not words_ref:
+        return check("letters: ink proven against the word build", None,
+                     "give --words-ref DIR (production word pages of the same build)")
+    from concurrent.futures import ProcessPoolExecutor
+    bad, relabel = {}, []
+    with ProcessPoolExecutor(max(1, jobs)) as ex:
+        for page, probs, _n in ex.map(BL.prove_page_files, [
+                (p, os.path.join(bundle, "pages/%03d.svg" % p),
+                 os.path.join(words_ref, "%03d.svg" % p)) for p in sample]):
+            relabel += ["p%03d %s" % (page, x) for x in probs.pop("relabel", [])]
+            if probs:
+                bad[page] = {k: v[:3] for k, v in probs.items()}
+    check("letters: ink proven against the word build", not bad,
+          "%d pages; bad %s" % (len(sample), sorted(bad.items())[:3] or "none"))
+    print("info letters: %d paths drawn as in the word page under another label%s"
+          % (len(relabel), (": " + "; ".join(relabel[:6])) if relabel else ""))
 
 
 # -------------------------------------------------------------------- sizes
@@ -480,6 +635,11 @@ def main(argv=None):
     ap.add_argument("--full", action="store_true",
                     help="cross-check all 604 pages, not a sample")
     ap.add_argument("--sizes", action="store_true")
+    ap.add_argument("--words-ref", metavar="DIR", default=None,
+                    help="production WORD pages of the same build (NNN.svg): prove the "
+                         "letter pages' ink against them")
+    ap.add_argument("--jobs", type=int, default=1,
+                    help="processes for the letter ink proof (default 1)")
     ap.add_argument("--render", type=int, metavar="N", default=0,
                     help="also prove N words per sampled page against a real "
                          "rsvg-convert render (slow; needs rsvg-convert+Pillow)")
@@ -502,6 +662,7 @@ def main(argv=None):
         check_profile(b, sample)
         check_crossrefs(b, sample)
         check_boxes(b, sample)
+        check_letters(b, sample, a.words_ref, a.jobs)
         if a.render:
             check_boxes_rendered(b, sample, per_page=a.render)
         if a.sizes:

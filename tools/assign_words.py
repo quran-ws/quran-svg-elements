@@ -53,6 +53,183 @@ import quran_meta                       # surah / juz / hizb metadata + rasm
 ROOT = (os.environ.get("QSVG_ROOT")
         or os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+# ---------------------------------------------------------------------------
+# QSVG_QTEXT=1 (default off; ON in tools/build_release.sh, the build of every
+# release since 2.0.0): quran-text is the word source of record --
+# segmentation, mark-budget text and word ids all read from
+# .cache/wbw/quran-text-hafs.json (quran-ws/quran-text data/mushaf/hafs.json).
+# The switch-off path reads the older word-by-word file and is unchanged.
+#   * text: tools/qt_norm.py maps its KFGQPC encoding onto this file's
+#     conventions; measured against the DigitalKhatt budget text it replaces,
+#     the result is the same STRING on every word but two, 17:7:12 and 2:72:4
+#     (both sides through _dk_norm; 15:7 and 37:130 compared after re-keying).
+#   * the font: quran-text's code points are written for the KFGQPC v3 font,
+#     which draws some stretches of a word with ONE glyph of its own, and that
+#     glyph can show signs no code point writes (17:7:12: a small waw and a
+#     maddah) or seat one differently (2:72:4: the hamza over the dagger alif).
+#     quran-text publishes which words those are (data/font-glyphs/hafs.json,
+#     here .cache/wbw/quran-text-font-glyphs-hafs.json). For exactly those
+#     words the code points do not describe the ink, so their mark budget stays
+#     with DigitalKhatt, which models the print; every other word reads
+#     quran-text.
+#   * segmentation: an ayah where the page words hold one word MORE than
+#     quran-text has its pair fused (15:7). The pair is FOUND by comparing the
+#     two sources, never listed here.
+# ---------------------------------------------------------------------------
+_QT = {}
+_QT_LETTERS = re.compile("[^\u0621-\u063f\u0641-\u064a\u0671]")   # letters; not the tatweel
+
+
+def _qtext_on():
+    return os.environ.get("QSVG_QTEXT", "0") == "1"
+
+
+def _qt():
+    if "text" not in _QT:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import qt_norm
+        h = json.load(open(os.path.join(ROOT, ".cache", "wbw", "quran-text-hafs.json"),
+                           encoding="utf-8"))
+        words, ayat = qt_norm.load(h)
+        by = {w["w"]: w for w in words}
+        text, wid, cnt, rawt, logic = {}, {}, {}, {}, {}
+        gp = os.path.join(ROOT, ".cache", "wbw", "quran-text-font-glyphs-hafs.json")
+        if not os.path.exists(gp):
+            raise SystemExit("QSVG_QTEXT: %s is missing (quran-text "
+                             "data/font-glyphs/hafs.json)" % gp)
+        gl = json.load(open(gp, encoding="utf-8"))
+        if gl["font"]["sha256"] != h["font"]["sha256"] \
+                or gl["words"]["checked"] != len(words):
+            raise SystemExit("QSVG_QTEXT: the font-glyph layer was not measured "
+                             "from this hafs.json")
+        drawn = {words[i]["w"] for g in gl["glyphs"] for i in g["words"]}
+        glyph = set()
+        for a in ayat:
+            ws = [by[i] for i in range(a["words"][0], a["words"][1] + 1) if i in by]
+            cnt[(a["sura"], a["n"])] = len(ws)
+            for pos, w in enumerate(ws, 1):
+                k = "%d:%d:%d" % (a["sura"], a["n"], pos)
+                text[k] = _dk_norm(qt_norm.word(w))
+                wid[k] = w["w"]
+                if w["w"] in drawn:
+                    glyph.add(k)
+                rawt[k] = qt_norm.raw(w)
+                logic[k] = qt_norm.logic(w)
+        _QT.update(text=text, w=wid, n=cnt, raw=rawt, logic=logic, glyph=glyph)
+    return _QT
+
+
+def _qt_fuses():
+    """{(surah, ayah): p}: the page words at p and p+1 are ONE quran-text word."""
+    if "fuse" not in _QT:
+        f = os.path.join(ROOT, ".cache", "qt_fuses.json")
+        # the answer depends on the quran-text file and on which segmentation
+        # the page words are read in, so the cache carries both and a cache
+        # made from anything else is recomputed, never trusted
+        import hashlib
+        stamp = "%s dkseg=%d" % (hashlib.sha256(open(os.path.join(
+            ROOT, ".cache", "wbw", "quran-text-hafs.json"), "rb").read()).hexdigest(),
+            1 if _dkseg_on() else 0)
+        if os.path.exists(f):
+            c = json.load(open(f))
+            if c.get("made_from") == stamp:
+                _QT["fuse"] = {tuple(int(x) for x in k.split(":")): v
+                               for k, v in c["fuses"].items()}
+                return _QT["fuse"]
+        qt, out, odd = _qt(), {}, []
+        for pg in range(1, 605):
+            c = os.path.join(ROOT, ".cache", "words", "page-%03d.json" % pg)
+            if not os.path.exists(c):
+                continue
+            data = json.load(open(c, encoding="utf-8"))
+            if _dkseg_on():
+                _dkseg_split_data(data)
+            for v in data["verses"]:
+                s0, a0 = (int(x) for x in v["verse_key"].split(":"))
+                ws = [w for w in v["words"] if w["char_type_name"] == "word"]
+                n = qt["n"].get((s0, a0))
+                if n is None or len(ws) == n:
+                    continue
+                sk = lambda t: _QT_LETTERS.sub("", t or "")
+                fp = None
+                if len(ws) == n + 1:
+                    for i in range(len(ws) - 1):
+                        # the SAME letters, not just as many: quran-text's word
+                        # is the two page words written together
+                        q = sk(qt["text"].get("%d:%d:%d" % (s0, a0, ws[i]["position"]), ""))
+                        if q and q == sk(ws[i]["text_uthmani"]) + sk(ws[i + 1]["text_uthmani"]):
+                            fp = ws[i]["position"]
+                            break
+                if fp is None:
+                    odd.append("%d:%d (%d words here, %d in quran-text)" % (s0, a0, len(ws), n))
+                else:
+                    out[(s0, a0)] = fp
+        if odd:
+            raise SystemExit("QSVG_QTEXT: segmentation differs from quran-text and "
+                             "cannot be resolved by one fuse: %s" % "; ".join(odd))
+        tmp = f + ".%d" % os.getpid()
+        json.dump({"made_from": stamp,
+                   "fuses": {"%d:%d" % k: v for k, v in out.items()}}, open(tmp, "w"))
+        os.replace(tmp, f)
+        _QT["fuse"] = out
+    return _QT["fuse"]
+
+
+def _qt_pos(s0, a0, pos):
+    """quran-text position -> the pre-fuse positions it stands for."""
+    fp = _qt_fuses().get((s0, a0))
+    if fp is None or pos < fp:
+        return (pos,)
+    return (fp, fp + 1) if pos == fp else (pos + 1,)
+
+
+def _qt_fuse_data(data):
+    """Rewrite a page payload in place to quran-text's segmentation."""
+    fz = _qt_fuses()
+    for verse in data.get("verses", []):
+        s0, a0 = (int(x) for x in verse["verse_key"].split(":"))
+        fp = fz.get((s0, a0))
+        if fp is None:
+            continue
+        nw, held = [], None
+        for w in verse["words"]:
+            if w.get("char_type_name") == "word" and w["position"] == fp:
+                held = dict(w)
+                nw.append(held)
+            elif held is not None and w.get("char_type_name") == "word" \
+                    and w["position"] == fp + 1:
+                held["text_uthmani"] = (held.get("text_uthmani") or "") + (w.get("text_uthmani") or "")
+                held["text_imlaei"] = (held.get("text_imlaei") or "") + (w.get("text_imlaei") or "")
+            else:
+                if w["position"] > fp:
+                    w = dict(w)
+                    w["position"] -= 1
+                nw.append(w)
+        verse["words"] = nw
+
+
+def _qt_rekey(tbl, join):
+    """A {"s:a:p": value} table, pre-fuse keyed -> quran-text keyed."""
+    fz = _qt_fuses()
+    out = {}
+    for k, v in tbl.items():
+        try:
+            s0, a0, p = (int(x) for x in k.split(":"))
+        except ValueError:
+            out[k] = v
+            continue
+        fp = fz.get((s0, a0))
+        if fp is None or p <= fp:
+            out[k] = v
+        elif p == fp + 1:
+            pre = "%d:%d:%d" % (s0, a0, fp)
+            if join and pre in tbl:
+                out[pre] = join(tbl[pre], v)
+        else:
+            out["%d:%d:%d" % (s0, a0, p - 1)] = v
+    return out
+
+
 _WBW = {}
 
 
@@ -63,6 +240,8 @@ def _wbw_map():
     (.cache/wbw/hafs.json) and the word cache — never edited by hand. Missing
     file = the map was never built; that is an error for every word, so the
     caller raises with the command to run."""
+    if _qtext_on():
+        return _qt()["w"]
     if "m" not in _WBW:
         p = os.path.join(ROOT, ".cache", "wbw", "wid_to_w.json")
         _WBW["m"] = (json.load(open(p, encoding="utf-8"))
@@ -118,6 +297,49 @@ API = ("https://api.quran.com/api/v4/verses/by_page/%d?words=true&mushaf=2"
 _FURNITURE = "\u06de"                 # ARABIC START OF RUB EL HIZB only
 
 
+# QSVG_HIZBW=1 (default OFF in code; ON in tools/build_release.sh since 2.0.0,
+# adopted 2026-11-21 after Abdullah saw the small alif of 53:25:3 on
+# the wrong letter: it fixes that line and changes the membership of no other
+# word; four words get coarser ligature groups, which no public page carries):
+# a hizb-quarter word is known by a
+# flag set where the rosette is stripped, not by the rosette in its text.
+#
+# letters() refuses the QCF advance of a hizb-quarter word, because that advance
+# includes the ۞ ornament glyph which this art draws separately (measured
+# 2026-10-13 over the 171 of 199 hizb words with a same-text twin elsewhere:
+# a median +0.51 em, ~10u, wider than the twin). The guard tested the word TEXT
+# for ۞, and _clean_word() has stripped ۞ from every word text since
+# 2026-08-31 (dfa112b3), so the guard is dead on all 199 words; so is the one in
+# the letter-ink rescue's _wlog. Found from p526 53:25:3 وَٱلْأُولَىٰ
+# (reported.json item 59): ۞ وَكَم wanted 49u of line for a 19u word, the
+# calibration retry in assign_page took a x1.1 split to feed it, and three
+# words each held a neighbour's piece. Measured over the 199 hizb pages:
+# .cache/reports/word_partition_p526.md.
+_HIZBW = __import__("os").environ.get("QSVG_HIZBW", "0") == "1"
+
+
+# QSVG_V4LOCK (default ON since 2026-10-15, reported.json item 60; =0 off):
+# the boundary hill-climb may not move a word off the line the V4 table
+# (KFGQPC V4 1441H, the print's own layout) puts it on.
+#
+# _hillclimb shifts one word across a line break whenever its width/anomaly
+# score improves, and nothing told it the line table had already answered the
+# question. On every page but one that never mattered: the emitted line of all
+# 77,433 words agrees with v4_lines.json except p121 5:83:6 ٱلرَّسُولِ. There
+# quran.com's payload stops at 5:82, the page falls to polygon_reflow's width
+# guess, and the "width" climb (crushed/bloated words, letters() shares, which
+# are a guess themselves on this QCF-drift page) took ٱلرَّسُولِ up to line
+# 13: line 13's last two words were cut three ways and تَرَىٰٓ took all of
+# ٱلرَّسُولِ's ink (reported.json item 60). The width prior is a tiebreaker;
+# the print's line table is evidence. Only when the table in use IS the V4
+# file: the DK table models the 1421H print and drifts on 121 pages.
+_V4LOCK = __import__("os").environ.get("QSVG_V4LOCK", "1") != "0"
+
+
+def _hizb_word(word):
+    return bool(word.get("hizb")) or any(m in word["uthmani"] for m in "۞۩")
+
+
 def _clean_word(text):
     """Word text with the rub' rosette removed. ۩ and tatweel are left alone."""
     if not text:
@@ -139,6 +361,8 @@ def page_words(page_no, cache_dir):
         json.dump(data, open(cache, "w", encoding="utf-8"), ensure_ascii=False)
     if _dkseg_on():
         _dkseg_split_data(data)
+    if _qtext_on():
+        _qt_fuse_data(data)
     # The art is the KFGQPC madani print, which the QCF v2 page fonts replicate
     # line-for-line; quran.com's own line numbers drift from it on some pages
     # (p4: end-of-line word wrapped). Prefer the QCF layout when we have it.
@@ -192,12 +416,34 @@ def page_words(page_no, cache_dir):
                 if dt is not None and not (_space_halves({"uthmani": ut})
                                            and " " not in dt):
                     ut = dt
-            lines.setdefault(ln, []).append({
+            _wd = {
                 "surah": int(surah), "ayah": int(ayah), "pos": w["position"],
                 "uthmani": _clean_word(ut), "imlaei": _clean_word(w["text_imlaei"]),
+                # under QSVG_QTEXT the KFGQPC-encoded form IS quran-text, verbatim
                 "qpc": _clean_word(
+                    _qt()["logic"].get("%s:%s:%d" % (surah, ayah, w["position"]), "")
+                    if _qtext_on() else
                     _dkseg_qpc(qpc, int(surah), int(ayah), w["position"])),
-            })
+            }
+            # QSVG_HIZBW: stripping the rosette from the text also erased the
+            # only thing that told letters() this word's QCF advance carries
+            # the ۞ glyph — see _hizb_word().
+            if _HIZBW and any(_FURNITURE in (t or "") for t in
+                              (ut, w.get("text_uthmani"), w.get("text_imlaei"))):
+                _wd["hizb"] = True
+            if _qtext_on() and os.environ.get("QSVG_QT_QPCOUT") == "1":
+                # what is WRITTEN OUT as data-qpc: quran-text, verbatim. OFF by default: the
+                # letter layer's data-at offsets index the data-qpc STRING, so this needs the
+                # letter pages re-emitted against it first (measured 2026-11-18: it un-merged
+                # 495 tatweel groups in the bundle's text link).
+                _wd["qpc_out"] = _clean_word(
+                    _qt()["raw"].get("%s:%s:%d" % (surah, ayah, w["position"]), ""))
+            elif _qtext_on():
+                # the string the letter layer's data-at offsets were built against
+                _wd["qpc_out"] = _clean_word("".join(
+                    _dkseg_qpc(qpc, int(surah), int(ayah), _p)
+                    for _p in _qt_pos(int(surah), int(ayah), w["position"])))
+            lines.setdefault(ln, []).append(_wd)
     return lines
 
 
@@ -265,6 +511,15 @@ def _dk_norm(t):
 def _dktext(s0, a0, pos):
     """Normalised DK text for a word, in whichever keying QSVG_DKSEG selects."""
     global _DK_TEXT
+    if _qtext_on():
+        k = "%d:%d:%d" % (s0, a0, pos)
+        if k not in _qt()["glyph"]:
+            return _qt()["text"].get(k)
+        # drawn by a glyph of the font's own: DigitalKhatt describes the ink
+        if (s0, a0) in _qt_fuses():
+            raise SystemExit("QSVG_QTEXT: %s is drawn by a font glyph inside an "
+                             "ayah whose words are re-keyed; DK lookup needs "
+                             "the pre-fuse position" % k)
     if _DK_TEXT is None:
         _DK_TEXT = {}
         p = os.path.join(ROOT, ".cache", "digitalkhatt", "digital-khatt-v2.db")
@@ -343,6 +598,7 @@ _QCF_LINES = None
 
 
 _QCF_WARN = set()
+_QCF_LINES_FILE = [None]               # which table _qcf_lines() loaded
 
 
 def _qcf_lines():
@@ -376,6 +632,7 @@ def _qcf_lines():
                   if os.path.exists(os.path.join(ROOT, ".cache", n))),
                  os.path.join(ROOT, ".cache", "qcf_lines.json"))
         dk_file = os.path.basename(p) in ("v4_lines.json", "dk_lines.json")
+        _QCF_LINES_FILE[0] = os.path.basename(p)   # QSVG_V4LOCK reads it
         tbl = json.load(open(p)) if os.path.exists(p) else {}
         # dk_lines.json is keyed DK-canonical (the print's own segmentation of
         # the بَعْدَ مَا compounds, _DKSEG_SPLITS); qcf_lines.json is keyed
@@ -385,6 +642,8 @@ def _qcf_lines():
                 tbl = _dkseg_lines_convert(tbl, to_dk=False)
             elif not dk_file and _dkseg_on():
                 tbl = _dkseg_lines_convert(tbl, to_dk=True)
+            if _qtext_on():
+                tbl = {pg: _qt_rekey(d, None) for pg, d in tbl.items()}
         _QCF_LINES = tbl
     return _QCF_LINES
 
@@ -1120,6 +1379,8 @@ def qcf_widths():
         # every consumer sees one consistent keying
         if _QCF and _dkseg_on():
             _QCF = _dkseg_widths(_QCF)
+        if _QCF and _qtext_on():
+            _QCF = _qt_rekey(_QCF, lambda a, b: a + b)
     return _QCF
 
 
@@ -1134,7 +1395,7 @@ def letters(word):
     # art draws separately — the inflated width would make the word steal atoms
     ls = sum(letter_width(s["text"]) for s in segment_word(word["uthmani"])) or 3.0
     if q and not word.get("half") \
-            and not any(m in word["uthmani"] for m in "۞۩") \
+            and not _hizb_word(word) \
             and os.environ.get("QSVG_QCF", "1") == "1":
         est = q * 19.5                    # em -> page units (alpha absorbs residual)
         # a handful of cached advances are corrupt (page-boundary drift pages
@@ -1713,7 +1974,13 @@ HAMZA_MAP = {
     "آ": ("ا", ("maddah", "a")), "ٱ": ("ا", ("wasla", "a")),
     "ؤ": ("و", ("hamza", "a")), "ئ": ("ي", ("hamza", "a")),
 }
-NONJOIN = set("اأإآٱدذرزوؤةى")
+# ى is NOT here: it is dual-joining (font probe, `letters_lib.joining`), and the uthmani text
+# does write it word-medially -- بِطَغْوَىٰهَآ, أَدْرَىٰكَ, ٱلتَّوْرَىٰةَ, 336 sites on 215 pages,
+# every one drawn joined to the letter after it. Listing it split each of those runs in two.
+# QSVG_YAAJOIN=0 restores the old table for A/B.
+NONJOIN = set("اأإآٱدذرزوؤة")
+if os.environ.get("QSVG_YAAJOIN", "1") == "0":
+    NONJOIN.add("ى")
 
 
 def segment_word(uthmani):
@@ -1780,6 +2047,13 @@ def segment_word(uthmani):
     return segs
 
 
+PIECEBUDGET = os.environ.get("QSVG_PIECEBUDGET", "1") != "0"
+# Large enough that no width argument can buy an extra piece, finite so a word whose ink
+# really does have a spare piece still aligns instead of collapsing into one group.
+PIECEPEN = float(os.environ.get("QSVG_PIECEPEN", "3.0"))
+SIGNPIECE = os.environ.get("QSVG_SIGNPIECE", "1") != "0"
+
+
 def align_segs_atoms(atoms, segs, alpha=None):
     """Monotone alignment of drawn bodies to expected ligatures, both right-to-left.
 
@@ -1794,6 +2068,34 @@ def align_segs_atoms(atoms, segs, alpha=None):
     if not n or not m:
         return [(atoms, segs)] if atoms or segs else [], float("inf")
     lens = [letter_width(s["text"]) for s in segs]
+    # How many pieces of ink a segment may be drawn in. A segment IS a joined run, so it
+    # is one stroke -- except a final or isolated kaf, which is a bowl plus its separate
+    # arm 1,857 times of 1,893 (docs/letter_piece_norms.json, measured over the mushaf).
+    # Without this the width prior alone decides, and it hands a segment its neighbour's
+    # letter whenever the neighbour's own atom is wide: وَٱنْحَرْ files the alef in the و
+    # group and leaves the group named انحر drawing only نحر, ٱلْأَرْضِ files the whole ر
+    # in the لا group. Abdullah found both by eye -- "you are asking for more letters than
+    # the contour has". 168 groups over pages 1-30 were over this budget.
+    budget = [1 + sum(1 for i, ch in enumerate(t["text"])
+                      if ch == "ك" and (i == len(t["text"]) - 1))
+              for t in segs]
+    bodyat = [1 if any(e.get("kind") == "body" for e in a.get("els", ())) else 0
+              for a in atoms]
+    # QSVG_SIGNPIECE (default on, 2026-11-21). A waqf sign is a letter shape drawn small and
+    # clear of the line, and where the shape table has not named it the classifier reads it
+    # as a body: one more piece of ink than the word's segments, and one the TEXT says is
+    # there. The budget above did not know that, so the price of an "extra piece" fell on the
+    # very word that owns the sign: p232 11:91:11 lost its sign to the next word, which read
+    # it as its lam-alif and pushed its real lam-alif into the word after (found by Abdullah
+    # by eye; regression of the budget, 9efe9fa8). Count from the text, position from the ink:
+    # a segment may hold one more piece per sign the text writes on it, less the signs
+    # already present as marks.
+    sign_txt = [sum(1 for lab, _ in t.get("marks", ()) if lab == "pause") for t in segs]
+    # A mark the shape table has not named yet counts as present too: at this stage a waqf
+    # sign that IS read as a mark usually has no name, and allowing a piece for it as well
+    # regrouped two words that were right (p139 6:94:12, p556 64:3:7).
+    sign_ink = [sum(1 for e in a.get("els", ()) if e.get("kind") != "body"
+                    and (e.get("mark") or e.get("lab")) in ("pause", None)) for a in atoms]
     if alpha is None:                     # scale from the word itself; a caller that
         span_total = atoms[0]["x2"] - atoms[-1]["x1"]  # compares words must pass the
         alpha = span_total / sum(lens)                 # line's absolute per-letter width
@@ -1815,6 +2117,14 @@ def align_segs_atoms(atoms, segs, alpha=None):
                     if dp[pi][pj] == INF:
                         continue
                     c = dp[pi][pj] + abs(span(pi, i) - alpha * sum(lens[pj:j]))
+                    if i - pi > 1:
+                        # more pieces of ink than these segments can be drawn in: the
+                        # extra piece is a neighbour's letter, not this one's
+                        extra = sum(bodyat[pi:i]) - sum(budget[pj:j])
+                        if SIGNPIECE:
+                            extra -= max(0, sum(sign_txt[pj:j]) - sum(sign_ink[pi:i]))
+                        if extra > 0 and PIECEBUDGET:
+                            c += PIECEPEN * mean_seg * extra
                     if j - pj > 1:
                         # Merging expected segments means the art joined across a
                         # non-joining boundary — possible (a وا swash) but rare, and
@@ -2225,6 +2535,78 @@ def rewrite(page, assignment):
                         if lb9 == "ignore" or lb9 is None:
                             e["kind"] = "ornament"
                             e.pop("mkpart", None)
+
+    if hdr_art and os.environ.get("QSVG_HDRBAND", "1") == "1":
+        # A surah opening draws TWO header lines — the ornamented name and the
+        # basmalah below it — and the line cut can hand one line's ink to the
+        # other. Both lines are header lines, so HDRGUARD below never sees it:
+        # that guard only evicts a WORD's ink from a header line.
+        #
+        # Each header line's ink is one tight horizontal band, so the ink says
+        # which line it belongs to and nothing else is needed. Cluster a line's
+        # elements on y, take the band of the cluster holding the most drawn
+        # area as the line's own band, and re-tag any element outside it that
+        # is drawn inside ANOTHER header line's band. An element in no band is
+        # left alone — this pass only ever moves ink to a band it demonstrably
+        # sits in.
+        #
+        # Measured over all 604 pages (tools/audit_headerbands.py): 8 contours
+        # on 3 pages, all one direction — the basmalah holding the rightmost
+        # ink of the surah name above it (p77 surah 4, four contours 11.0-25.8
+        # below its own band; p282 surah 17, three; p428 surah 34, one). The
+        # clustering gap is 6.0, and it sits in an empty band rather than at
+        # its edge: every flagged contour clears its own band by 11u or more,
+        # and over the 96 emitted header pages NOT ONE element lands outside
+        # both bands (the audit's `stray` count is 0), so there is no
+        # population near the threshold for it to cut through.
+        _hb_els = {}
+        for word, atoms in assignment:
+            if word:
+                continue
+            for a in atoms:
+                for e in a["els"]:
+                    ln = e.get("line")
+                    if ln in hdr_art:
+                        _hb_els.setdefault(ln, []).append(e)
+
+        def _hb_band(els):
+            order = sorted(els, key=lambda e: e["y1"])
+            groups, cur = [], [order[0]]
+            for e in order[1:]:
+                if e["y1"] - max(c["y2"] for c in cur) > 6.0:
+                    groups.append(cur)
+                    cur = []
+                cur.append(e)
+            groups.append(cur)
+            best = max(groups, key=lambda g: sum(
+                (c["x2"] - c["x1"]) * (c["y2"] - c["y1"]) for c in g))
+            return min(c["y1"] for c in best), max(c["y2"] for c in best)
+
+        _hb_bands = {ln: _hb_band(els) for ln, els in _hb_els.items() if els}
+        for ln, els in _hb_els.items():
+            lo, hi = _hb_bands[ln]
+            for e in els:
+                mid = (e["y1"] + e["y2"]) / 2.0
+                if lo <= mid <= hi:
+                    continue
+                for ln2, (olo, ohi) in _hb_bands.items():
+                    if ln2 != ln and olo <= mid <= ohi:
+                        e["line"] = ln2
+                        # ...and it is no longer part of any welded sign on
+                        # the line it just left. A weld says "one mark drawn
+                        # in pieces"; two different header LINES are two
+                        # different marks by construction, and leaving the
+                        # link in place lets the emission-time merge pull the
+                        # piece straight back into the old line's group
+                        # (which is what kept p77's four contours inside the
+                        # basmalah after the tag was corrected).
+                        for _m3 in _hb_els.get(ln, ()):
+                            _mem3 = _m3.get("mkmembers")
+                            if _mem3 and any(x is e for x in _mem3):
+                                _m3["mkmembers"] = [x for x in _mem3
+                                                    if x is not e]
+                                e.pop("mkpart", None)
+                        break
 
     if hdr_art and os.environ.get("QSVG_HDRGUARD", "1") == "1":
         # Exception, p349-measured: a last-line word's own suffix mark (ـهُۥ's
@@ -3221,7 +3603,7 @@ def rewrite(page, assignment):
                                       esc(quran_meta.rasm(word["uthmani"])),
                                       esc(word["imlaei"]),
                                       esc(quran_meta.rasm(word["imlaei"])),
-                                      (' data-qpc="%s"' % esc(word["qpc"]))
+                                      (' data-qpc="%s"' % esc(word.get("qpc_out") or word["qpc"]))
                                       if word.get("qpc") else ""))
                     open_word = wkey
             if word and lig_key != open_lig and not _PROD:
@@ -3947,6 +4329,17 @@ def tag_ayah_markers(svg, polys_json, anchors=None):
             j = i + m.end()
             break
     block = svg[i:j]
+    # quran-svg >= v1.1.1 already wraps each marker pair in <g class="ayah-mark"> and
+    # classes the ornament group "ayah-mark-ornament" (it adopted this project's names).
+    # Unwrap to the two-sibling shape everything below was written for, so the marker is
+    # not wrapped twice. This is NOT behind QSVG_QTEXT: it is the adaptation to the newer
+    # artwork, and on that artwork it changes the dev and production pages against the
+    # committed code (which left upstream's two classes in place inside its own wrapper).
+    # The public bundle is where the classes are written (build_bundle --vocab public);
+    # its marker block was compared byte for byte with the published v1.1.2.
+    block = re.sub(r'<g class="ayah-mark">((?:<g\b[^>]*>(?:(?!</?g\b).)*</g>)+)</g>',
+                   r'\1', block, flags=re.S)
+    block = block.replace('<g class="ayah-mark-ornament" ', '<g ')
 
     seen = []
     for pl in polys_json:
@@ -4136,7 +4529,7 @@ def normalize_frame(svg, page):
 # and qalon both of Nafi'. Recording only "hafs" cannot answer "both
 # transmissions of Asim", and calling it a qiraa is simply wrong.
 #
-# Values come from the vendored quranpedia/qiraat-ayah-map dataset
+# Values come from the vendored quran-ws/qiraat-ayah-map dataset
 # (qiraat.json, counting-systems.json) in the artwork repo. Nothing here is
 # invented; the full records live in the bundle's catalogue.json.
 #
@@ -4155,7 +4548,7 @@ _MUSHAF_META = {
         "edition": "kfgqpc-1441",
         "name_ar": "حفص عن عاصم", "name_en": "Hafs 'an Asim",
         "ayah_numbering": "kufi", "ayah_total": 6236,
-        # How far this edition is decomposed. "ayah" is what quranpedia/quran-svg
+        # How far this edition is decomposed. "ayah" is what quran-ws/quran-svg
         # publishes today for every mushaf: page ink plus ayah polygons and
         # markers, and nothing below the ayah. "word" is this pipeline's output:
         # every word, ligature and named mark addressable.
@@ -4987,6 +5380,14 @@ def assign_page(edition, page_no, cache_dir):
               + c3("\u064d") + c3("\u08f0") + c3("\u08f2"))
         return max(0, hv - wv)
 
+    _v4tab = (_qcf_lines().get(str(page_no), {})
+              if _V4LOCK and _QCF_LINES_FILE[0] == "v4_lines.json" else {})
+
+    def _v4_off(w9, dst9):
+        # QSVG_V4LOCK: would this move put the word on a line V4 does not?
+        ln9 = _v4tab.get("%d:%d:%d" % (w9["surah"], w9["ayah"], w9["pos"]))
+        return ln9 is not None and ln9 != dst9
+
     def _hillclimb(wbl, a2, r2, v2, d2, mode="conflict"):
         # single-word boundary hill-climb, truth-scored by run_pass: any
         # per-line word list can miss a break by one word; try shifting one
@@ -5011,6 +5412,9 @@ def assign_page(edition, page_no, cache_dir):
                             continue
                     elif not _ayah_allowed(wbl[Lb][0], La):
                         continue
+                    if _v4_off(wbl[La][-1] if dirn3 == 0 else wbl[Lb][0],
+                               Lb if dirn3 == 0 else La):
+                        continue        # QSVG_V4LOCK: off the print's line
                     trial = {ln3: list(ws3)
                              for ln3, ws3 in wbl.items()}
                     if dirn3 == 0:
@@ -7549,7 +7953,8 @@ def assign_page(edition, page_no, cache_dir):
         span = max(e["x2"] for e in bods) - min(e["x1"] for e in bods)
         qw = _qall.get("%d:%d:%d" % (r["w"]["surah"], r["w"]["ayah"],
                                      r["w"]["pos"]))
-        if not qw or any(m in r["w"]["uthmani"] for m in "\u06de\u06e9"):
+        if not qw or any(m in r["w"]["uthmani"] for m in "\u06de\u06e9") \
+                or r["w"].get("hizb"):
             return None
         rs = [y for y in owords if y["ln"] == r["ln"]]
         ta = tq = 0.0
@@ -12893,6 +13298,63 @@ def assign_page(edition, page_no, cache_dir):
                                (min(e["y1"] for e in _bA)
                                 + max(e["y2"] for e in _bA)) / 2.0)
 
+    # QSVG_TANPAIR (default on, 2026-11-22). A tanween is the two strokes drawn NEXT to each
+    # other. Where a word holds a tanween pair and, on the same side, a single stroke of the
+    # same family that lies closer to one member of the pair than the pair's own two members
+    # lie to each other, the pair was welded across the gap: the far member is the single
+    # haraka of the letter before, and the near single is the tanween's second stroke.
+    # Abdullah found three by eye on the letter review sheet (p470 40:27:9, p567 69:10:5,
+    # p437 35:29:14: gaps of 4.7, 3.9 and 3.5 u against 7.6, 7.4 and 7.4 u, as QSVG_TANPAIR_DBG
+    # prints them). Two signals: the geometry above, with a margin (the new gap under 0.7 of the
+    # old, centre to centre: the three are 0.47-0.62), and the script -- a tanween stands on the
+    # word's last letter, so the new pair must be the one further along the line (to the left of
+    # the stroke it gives up). The NAMES are count-neutral: one single and one pair before and
+    # after. The number of emitted paths can change (69:10:5: 3 to 2), because a pair whose two
+    # strokes share a source path is written as one path. The pair's form (data-form) is
+    # measured again on the new pair, by the rule of the QSVG_TAX2 pass.
+    if os.environ.get("QSVG_TANPAIR", "1") == "1":
+        _TB = {"kasratan": "kasra", "fathatan": "fatha"}
+        _cx = lambda e: ((e["x1"] + e["x2"]) / 2, (e["y1"] + e["y2"]) / 2)
+        _ds = lambda a, b: ((_cx(a)[0] - _cx(b)[0]) ** 2 + (_cx(a)[1] - _cx(b)[1]) ** 2) ** 0.5
+        for _wt, _att in assignment:
+            if not _wt:
+                continue
+            _els = [e for a in _att for e in a["els"]]
+            for _tn, _bn in _TB.items():
+                _pair = [e for e in _els if e.get("mark") == _tn]
+                _sing = [e for e in _els if e.get("mark") == _bn and not e.get("mkmembers")]
+                if len(_pair) != 2 or not _sing:
+                    continue
+                _gap = _ds(_pair[0], _pair[1])
+                _best = None
+                for _s in _sing:
+                    for _m, _o in ((_pair[0], _pair[1]), (_pair[1], _pair[0])):
+                        _d = _ds(_s, _m)
+                        if _d < 0.7 * _gap and _cx(_s)[0] < _cx(_o)[0] and _cx(_m)[0] < _cx(_o)[0] \
+                                and (_best is None or _d < _best[0]):
+                            _best = (_d, _s, _m, _o)
+                if not _best:
+                    continue
+                _d, _s, _m, _o = _best
+                for _e in _els:
+                    if _e.get("mkmembers"):
+                        _e["mkmembers"] = [x for x in _e["mkmembers"] if x is not _s and x is not _o and x is not _m]
+                        if not _e["mkmembers"]:
+                            _e.pop("mkmembers")
+                _o["mark"] = _bn
+                for _k in ("mkpart", "mkmembers", "tanform"):
+                    _o.pop(_k, None)
+                _m.pop("mkpart", None)
+                _m["mkmembers"] = [_s]
+                _s["mark"] = _tn
+                _s["mkpart"] = True
+                _up, _lo = (_m, _s) if (_m["y1"] + _m["y2"]) <= (_s["y1"] + _s["y2"]) else (_s, _m)
+                _dxf = (_lo["x1"] + _lo["x2"]) / 2 - (_up["x1"] + _up["x2"]) / 2
+                _m["tanform"] = "staggered" if abs(_dxf) >= _TAN_STAG[_tn] else "stacked"
+                if os.environ.get("QSVG_TANPAIR_DBG"):
+                    print("TANPAIR %d:%d:%d %s gap %.1f -> %.1f" % (_wt["surah"], _wt["ayah"], _wt["pos"], _tn, _gap, _d),
+                          file=sys.stderr)
+
     out_svg = rewrite(page, assignment)
     polys_all = json.load(open(polys_path)) if os.path.exists(polys_path) else []
     out_svg = tag_ayah_markers(
@@ -12907,6 +13369,11 @@ def assign_page(edition, page_no, cache_dir):
         # audit_pixels and not on contour conservation.
         out_svg = re.sub(r'<path class="ayahPolygon"[^>]*/>', '', out_svg)
     out_svg = tag_page_furniture(out_svg, page)
+    if os.environ.get("QSVG_PROFILE", "dev") == "production":
+        # p17's page number and running heads lie wholly outside the viewBox;
+        # a reader that re-lays the lines draws them over the text (#46).
+        from page_furniture import drop_page_furniture
+        out_svg = drop_page_furniture(out_svg)
     out_svg = normalize_frame(out_svg, page)
     out_svg = _stamp_identity(out_svg, edition, page_no)
     # COVERAGE IS MEASURED ON THE OUTPUT, not mid-pipeline (2026-08-29).

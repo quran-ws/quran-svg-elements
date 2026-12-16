@@ -110,9 +110,10 @@ _KINDS = {
     "ornament": "banner decoration, not a mark",
     "ayah-marker-ornament": "the medallion ring",
     "ayah-number": "the numeral inside the medallion",
-    "page-number": "the printed page number (p17 only: the artwork keeps it)",
-    "running-head": "a juz/surah running head drawn above the viewBox, never "
-                    "visible (p17 only)",
+    "page-number": "the printed page number, drawn below the viewBox (p17 only; dev "
+                   "profile only: the production pages drop it since v2.0.1)",
+    "running-head": "a juz/surah running head drawn above the viewBox (p17 only; dev "
+                    "profile only: the production pages drop it since v2.0.1)",
 }
 
 _FEATURES = {
@@ -170,7 +171,7 @@ def edition():
         "schema": "edition-manifest",
         "version": REGISTRY_VERSION,
         "id": "hafs-kfgqpc",
-        "print": "KFGQPC Madani mushaf, V2 1441H",
+        "print": "KFGQPC Madani mushaf, V4 1441H",
         "layout_source": name,
         "font": font,
         "pages": pages,

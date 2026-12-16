@@ -1,7 +1,7 @@
 # Vendored data
 
 `counting-systems.json`, `qiraat.json` and `book-boundary-primitives.json` are copied
-verbatim from [quranpedia/qiraat-ayah-map](https://github.com/quranpedia/qiraat-ayah-map)
+verbatim from [quran-ws/qiraat-ayah-map](https://github.com/quran-ws/qiraat-ayah-map)
 (MIT). Commit 076255281ec6f76241d7e901e27072733d02a18d, fetched 2026-08-24.
 
 They map ayah numbering between the six canonical counting systems. `tools/qiraat_map.py`

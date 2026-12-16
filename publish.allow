@@ -1,0 +1,96 @@
+# Paths that may go to the PUBLIC repo even though they are not there yet.
+#
+# A path already tracked on the public branch is publishable without being listed here --
+# that is what "already public" means. This file is only for ADDING something new, so a
+# new directory in this clone is invisible to publishing until someone writes it down.
+# One line per addition, reviewed like code.
+
+# the three audit/gate tools written for the letter work (tools/ is public)
+tools/audit_nojoin_contours.py
+tools/freeze_confirmations.py
+tools/gate_letter_model.py
+tools/publish.py
+publish.allow
+publish.deny
+tools/hooks/pre-push
+
+# the KFGQPC glyph-link work (docs/GLYPH-LINK.md explains it)
+tools/build_glyph_map.py
+tools/build_mark_label_map.py
+tools/audit_glyph_link.py
+tools/audit_letter_geometry.py
+docs/LETTER-CUTTING-BRIEF.md
+tools/valleys.py
+.cache/letters/letter_sizes.json
+tools/build_glyph_widths.py
+docs/GLYPH-LINK.md
+tools/build_glyph_link_page.py
+tools/glyph_link_page.tmpl
+tools/glyph_link_server.py
+# NOT listed on purpose: .cache/glyph_map.json and .cache/qpc_mark_labels.json.
+# The first is derived from the private Hafs font -- it carries that font's glyph names and
+# advance widths for the whole mushaf -- and redistributing it is a licensing question for
+# Abdullah, not a technical one. The public pipeline cannot rebuild it without the font, so
+# this is a real gap and is flagged, not worked around.
+
+# v1.2.0, the letter layer (2026-10-20). The code the public pipeline needs to rebuild letters
+# and to bundle them, found by walking the imports of tools/build_letters_pipeline.sh's steps and
+# of the bundle tools; every other module they import is already public.
+# -- the cut and the emit (build_letter_cuts / emit_letters / family_copy are the core)
+tools/build_letters_pipeline.sh
+tools/family_copy.py
+tools/merge_loose_joints.py
+tools/fix_rotation.py
+tools/audit_rotation.py
+tools/pipeline_manifest.py
+tools/quarantine_sources.py
+tools/island_pass.py
+tools/letter_chain.py
+tools/letter_skeleton.py
+tools/copy_check.py
+tools/cut_sheet.py
+tools/export_run_svgs.py
+tools/build_letter_variants_page.py
+# -- the bundle with letters
+tools/bundle_letters.py
+# -- the release notes (docs/shipping/FORMAT.md, FORMAT-CHANGES.md and lib/ are already public)
+docs/shipping/RELEASE-v1.2.0.md
+# -- the gate tier (2026-10-21, publish-gap; decision: PUBLISH -- code is public, only the data under
+#    docs/defects/ and .cache/ is private). The pipeline's gate step (scoreboard.py) and what it imports:
+#    audit_letter_splits, fix_stacked, scoreboard_drawn and, through exp_audit_vs_truth, the research
+#    modules exp_family_copy, exp_transfer, cand_bench, gpu_chords, partition_sheet, score_models_heldout
+#    and score_against_hand. They SCORE a build and pick the loose-joint reverts (merge_loose_joints
+#    revert reads the scoreboard). Each reads his verdicts / hand cuts at RUN time only -- none at import,
+#    none is a symlink, none embeds a verdict -- so on the public branch they import cleanly and run only
+#    where those inputs are supplied. Measured: .cache/reports/publish-gap_2026-10-21.md.
+tools/scoreboard.py
+tools/scoreboard_drawn.py
+tools/tests/test_scoreboard_drawn.py
+tools/audit_letter_splits.py
+tools/fix_stacked.py
+tools/exp_audit_vs_truth.py
+tools/exp_family_copy.py
+tools/exp_transfer.py
+tools/cand_bench.py
+tools/gpu_chords.py
+tools/partition_sheet.py
+tools/score_models_heldout.py
+tools/score_against_hand.py
+# -- outside the pipeline's import closure, listed with it on the same standing: the instrument behind
+#    the release's accuracy figure (eye_sample draws the random sample, eye_estimate computes wrong ink
+#    with its interval) and judge_v4, the eye-admitted rule set. Code only; run-time reads of docs/defects/.
+tools/eye_sample.py
+tools/eye_estimate.py
+tools/judge_v4.py
+#
+# What blocks a PUBLIC rebuild of the letters is DATA, not code (docs/shipping/RELEASE-v1.2.0.md):
+#   docs/defects/letters_hand_cuts.jsonl (1,562 lines at e2f6d970, 2026-10-21; a run can hold several
+#   records and the latest wins; adopt11 froze 1,069 -- a build uses only its frozen snapshot) and
+#   docs/defects/volunteers/names.jsonl + name_picks.jsonl -- denied with docs/defects/;
+#   .cache/letters/model_ft17f.pt (4.4 MB), letter_sizes.pinned.json, geometry_norms.json,
+#   letter_heights.pinned.json, the rotation plan -- denied with .cache/letters/ (note that this
+#   also overrides the .cache/letters/letter_sizes.json line above: deny wins);
+#   .cache/family_copy/sources-<tag>.json (the copy-source freeze).
+
+# -- the licence: public main (cc71d7d6) ships CC BY 4.0 with its verbatim text; LICENSE and NOTICE.md point at it (reconcile 2026-10-21)
+LICENSES/CC-BY-4.0.txt

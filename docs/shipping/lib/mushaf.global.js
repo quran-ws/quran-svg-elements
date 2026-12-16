@@ -16,7 +16,16 @@
   const XHTMLNS = 'http://www.w3.org/1999/xhtml';
 
   /** The five text forms carried on every <g class="word">. FORMAT §6.1. */
-  const TEXT_FORMS = ['uthmani', 'imlaei', 'qpc', 'rasm', 'search'];
+  const TEXT_FORMS = ['rasm_uthmani', 'rasm_imlai', 'qpc', 'rasm', 'search'];
+
+  /** The `dataset` key for a `data-*` attribute name: `rasm_uthmani` and
+   *  `rasm-uthmani` both read `data-rasm-uthmani`, whose key is `rasmUthmani`.
+   *  Attribute names are hyphenated; the text forms and division names are
+   *  snake_case, so the two have to be bridged in one place. */
+  function datasetKey(name) {
+    return String(name).replace(/[_-]([a-z])/g, (_, c) => c.toUpperCase());
+  }
+
 
   /* ---------------------------------------------------------------- taxonomy */
 
@@ -25,54 +34,54 @@
    *
    * We resolve families through THIS table and select on data-mark, never on the
    * data-mark-family attribute. The emitted attribute and the registry disagree
-   * in the current build: the files write "diacritic" for harakat AND tanween,
-   * and never write "tanween" or "reading-sign" at all. Selecting by name works
+   * in the current build: the files write "diacritic" for harakahs AND tanwin,
+   * and never write "tanwin" or "reading_sign" at all. Selecting by name works
    * under either vocabulary. See DESIGN.md §6. */
   const MARK_REGISTRY = Object.freeze({
-    fatha:          { category: 'haraka',       family: null },
-    kasra:          { category: 'haraka',       family: null },
-    damma:          { category: 'haraka',       family: null },
-    sukun:          { category: 'haraka',       family: null },
-    shadda:         { category: 'haraka',       family: null },
-    fathatan:       { category: 'tanween',      family: 'tanween' },
-    kasratan:       { category: 'tanween',      family: 'tanween' },
-    dammatan:       { category: 'tanween',      family: 'tanween' },
-    dot:            { category: 'letter-dot',   family: 'dots' },
-    'two-dots':     { category: 'letter-dot',   family: 'dots' },
-    'three-dots':   { category: 'letter-dot',   family: 'dots' },
-    hamza:          { category: 'orthographic', family: null },
-    wasla:          { category: 'orthographic', family: null },
-    'small-alef':   { category: 'orthographic', family: null },
+    fathah:          { category: 'harakah',       family: null },
+    kasrah:          { category: 'harakah',       family: null },
+    dammah:          { category: 'harakah',       family: null },
+    sukun:          { category: 'harakah',       family: null },
+    shaddah:         { category: 'harakah',       family: null },
+    tanwin_al_fath:       { category: 'tanwin',      family: 'tanwin' },
+    tanwin_al_kasr:       { category: 'tanwin',      family: 'tanwin' },
+    tanwin_al_damm:       { category: 'tanwin',      family: 'tanwin' },
+    dot:            { category: 'letter_dot',   family: 'dots' },
+    'two_dots':     { category: 'letter_dot',   family: 'dots' },
+    'three_dots':   { category: 'letter_dot',   family: 'dots' },
+    hamzah:          { category: 'orthographic', family: null },
+    hamzat_al_wasl:          { category: 'orthographic', family: null },
+    'omitted_alif':   { category: 'orthographic', family: null },
     maddah:         { category: 'orthographic', family: null },
-    'small-waw':    { category: 'orthographic', family: null },
-    'small-ya':     { category: 'orthographic', family: null },
-    'small-noon':   { category: 'orthographic', family: null },
-    'sifr-mustadir':{ category: 'dabt',         family: 'sifr' },
-    'sifr-mustatil':{ category: 'dabt',         family: 'sifr' },
-    'meem-iqlab':   { category: 'dabt',         family: null },
-    'waqf-jaiz':    { category: 'waqf',         family: 'waqf' },
-    'wasl-awla':    { category: 'waqf',         family: 'waqf' },
-    'waqf-awla':    { category: 'waqf',         family: 'waqf' },
-    'waqf-lazim':   { category: 'waqf',         family: 'waqf' },
-    muanaqah:       { category: 'waqf',         family: 'waqf' },
-    pause:          { category: 'waqf',         family: 'waqf' },
-    saktah:         { category: 'reading-sign', family: 'reading-sign' },
-    'seen-reading': { category: 'reading-sign', family: 'reading-sign' },
-    imalah:         { category: 'reading-sign', family: 'reading-sign' },
-    ishmam:         { category: 'reading-sign', family: 'reading-sign' },
-    tashil:         { category: 'reading-sign', family: 'reading-sign' },
-    'sajdah-sign':  { category: 'standalone',   family: 'sajdah' },
-    'sajdah-line':  { category: 'standalone',   family: 'sajdah' },
+    'small_waw':    { category: 'orthographic', family: null },
+    'small_yaa':     { category: 'orthographic', family: null },
+    'small_noon':   { category: 'orthographic', family: null },
+    'rounded_zero':{ category: 'dabt',         family: 'sifr' },
+    'rectangular_zero':{ category: 'dabt',         family: 'sifr' },
+    'small_meem':   { category: 'dabt',         family: null },
+    'waqf_jaiz_mustawi_al_tarafayn':    { category: 'waqf',         family: 'waqf' },
+    'waqf_jaiz_wasl_awla':    { category: 'waqf',         family: 'waqf' },
+    'waqf_jaiz_waqf_awla':    { category: 'waqf',         family: 'waqf' },
+    'waqf_lazim':   { category: 'waqf',         family: 'waqf' },
+    waqf_al_muanaqah:       { category: 'waqf',         family: 'waqf' },
+    waqf:          { category: 'waqf',         family: 'waqf' },
+    saktah:         { category: 'reading_sign', family: 'reading_sign' },
+    'seen_al_qiraah': { category: 'reading_sign', family: 'reading_sign' },
+    imalah:         { category: 'reading_sign', family: 'reading_sign' },
+    ishmam:         { category: 'reading_sign', family: 'reading_sign' },
+    tashil:         { category: 'reading_sign', family: 'reading_sign' },
+    'sajdah_mark':  { category: 'standalone',   family: 'sajdah' },
+    'sajdah_line':  { category: 'standalone',   family: 'sajdah' },
     hizb:           { category: 'standalone',   family: null }
   });
 
-  /* The name the FILES use for harakat + tanween. Not in the registry, not in
+  /* The name the FILES use for harakahs + tanwin. Not in the registry, not in
    * FORMAT.md, but it is what is emitted — so we accept it as a family alias. */
   const FAMILY_ALIASES = {
-    diacritic: ['fatha', 'kasra', 'damma', 'sukun', 'shadda',
-                'fathatan', 'kasratan', 'dammatan', 'maddah'],
-    haraka:    ['fatha', 'kasra', 'damma', 'sukun', 'shadda'],
-    vowels:    ['fatha', 'kasra', 'damma', 'fathatan', 'kasratan', 'dammatan']
+    diacritic: ['fathah', 'kasrah', 'dammah', 'sukun', 'shaddah',
+                'tanwin_al_fath', 'tanwin_al_kasr', 'tanwin_al_damm', 'maddah'],
+    harakah:    ['fathah', 'kasrah', 'dammah', 'sukun', 'shaddah'],
+    vowels:    ['fathah', 'kasrah', 'dammah', 'tanwin_al_fath', 'tanwin_al_kasr', 'tanwin_al_damm']
   };
 
   /** Every data-mark name in a registry family or category. */
@@ -91,16 +100,16 @@
 
   /* ------------------------------------------------------- Arabic text tools */
 
-  /* Harakat, tanween (incl. the open forms U+08F0-08F2 this print uses), the
+  /* Harakahs, tanwin (incl. the open forms U+08F0-08F2 this print uses), the
    * dagger alef, the waqf/dabt block U+06D6-06ED, the Quranic annotation block,
-   * and tatweel. FORMAT §9.8: the open tanween is orthography, not mojibake. */
+   * and tatweel. FORMAT §9.8: the open tanwin is orthography, not mojibake. */
   const MARK_RE = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u08F0-\u08F3\u0640]/g;
   /* The rubʿ sign lives in the word text but never in its ink. FORMAT §9.6. */
-  const RUB_RE = /\u06DE/g;
+  const RUBU_AL_HIZB_RE = /\u06DE/g;
 
   /** Strip every diacritic, sign and tatweel. Leaves the letters. */
   function stripArabicMarks(s) {
-    return String(s ?? '').replace(RUB_RE, '').replace(MARK_RE, '');
+    return String(s ?? '').replace(RUBU_AL_HIZB_RE, '').replace(MARK_RE, '');
   }
 
   /** Fold the letter distinctions typists do not make. Nothing is folded in the
@@ -120,10 +129,10 @@
   }
 
   /** A deliberately blunter key used only as a SECOND pass when the strict pass
-   *  finds nothing: it also drops bare alef and hamza, so a typed الرحمان finds
+   *  finds nothing: it also drops bare alef and hamzah, so a typed الرحمان finds
    *  the printed الرحمن, whose alef is a dagger alef and is absent from
    *  data-search entirely. Never widens a query that already matched. */
-  function looseKey(s) {
+  function loosenQuery(s) {
     return normalizeQuery(s).replace(/[\u0627\u0621]/g, '');
   }
 
@@ -149,7 +158,7 @@
   }
 
   /** Run fn with `el` guaranteed to be rendered, restoring it afterwards. */
-  function measured(el, fn) {
+  function whileRendered(el, fn) {
     if (el.isConnected) return fn();
     const parent = el.parentNode, next = el.nextSibling;
     host().appendChild(el);
@@ -173,44 +182,142 @@
 
   class Word {
     constructor(el, page) { this.el = el; this._page = page; }
-    get wid()   { return this.el.dataset.wid; }
-    get parts() { return this.wid.split(':').map(Number); }
-    get surah() { return this.parts[0]; }
-    get ayah()  { return this.parts[1]; }
-    get index() { return this.parts[2]; }
-    get aid()   { return this.surah + ':' + this.ayah; }
+    get wordKey()   { return this.el.dataset.wordKey; }
+    get _keyParts() { return this.wordKey.split(':').map(Number); }
+    get surah() { return this._keyParts[0]; }
+    get ayah()  { return this._keyParts[1]; }
+    /** Which word of its ayah this is — the third number of the word key. */
+    get number() { return this._keyParts[2]; }
+    get ayahKey()   { return this.surah + ':' + this.ayah; }
     get line()  { const l = this.el.closest('g.line'); return l ? Number(l.dataset.line) : null; }
-    /** All five forms. FORMAT §6.1 — every word has all of them. */
+    /** All five forms. FORMAT §6.1. A production page carries only `rasm_uthmani`
+     *  inline; the other four come from the page's sidecar once it is attached
+     *  (`page.attachWords`), and are `null` until then. */
     get text() {
-      const d = this.el.dataset;
-      return { uthmani: d.uthmani, imlaei: d.imlaei, qpc: d.qpc, rasm: d.rasm, search: d.search };
+      const out = {};
+      for (const f of TEXT_FORMS) out[f] = this.form(f);
+      return out;
     }
-    form(which = 'uthmani') { return this.el.dataset[which]; }
+    /** One text form: the inline attribute when the page carries it (dev
+     *  profile, or `rasm_uthmani` on every profile), else the attached sidecar,
+     *  else `null`. */
+    form(which = 'rasm_uthmani') {
+      const v = this.el.dataset[datasetKey(which)];
+      if (v != null) return v;
+      const rec = this._page && this._page._forms ? this._page._forms.get(this.wordKey) : null;
+      return rec && rec[which] != null ? rec[which] : null;
+    }
     /** Bounding box in the page's own viewBox units. */
     box() { return boxInView(this._page.el, this.el); }
+    /** Every path of the word, at any depth: on a letter page the ink sits one
+     *  level down, inside `g.letter` (FORMAT §6.9), so never `g.word > path`. */
     paths() { return [...this.el.querySelectorAll('path')]; }
-    toString() { return this.wid; }
+
+    /* ---- the letter layer (letter pages only; FORMAT §6.9) ----
+     * On a word page every one of these fails soft: an empty list or null,
+     * never a throw. `page.hasLetters` says which kind of page you have. */
+
+    /** The word's letters in reading order (`data-index`). `[]` on a word page. */
+    letters() {
+      return [...this.el.querySelectorAll('g.letter')]
+        .map(e => new Letter(e, this))
+        .sort((a, b) => a.index - b.index);
+    }
+    /** Letter number `i` (0-based, `data-index`), or null. */
+    letter(i) {
+      const e = this.el.querySelector(`g.letter[data-index="${cssq(i)}"]`);
+      return e ? new Letter(e, this) : null;
+    }
+    /** The letter that draws code point `offset` of the word's `qpc` text:
+     *  the letter group whose `data-at` is `offset`, else the letter holding a
+     *  mark path with that `data-at`. null for a word-level mark (one that
+     *  belongs to no letter), an offset nothing draws, and on a word page. */
+    letterAt(offset) {
+      const v = cssq(offset);
+      let e = this.el.querySelector(`g.letter[data-at="${v}"]`);
+      if (!e) { const p = this.el.querySelector(`g.letter path[data-at="${v}"]`); e = p && p.closest('g.letter'); }
+      return e ? new Letter(e, this) : null;
+    }
+    /** Marks of the word that belong to no single letter — on a letter page,
+     *  the mark paths left as direct children of the word group. `[]` on a
+     *  word page, where no mark is a letter's. */
+    wordMarks() {
+      if (!this.el.querySelector('g.letter')) return [];
+      return [...this.el.querySelectorAll('path[data-mark]')].filter(p => !p.closest('g.letter'));
+    }
+    toString() { return this.wordKey; }
   }
 
+  /**
+   * One letter of a word: a `<g class="letter">` with its body ink and its own
+   * marks (FORMAT §6.9). Only letter pages have them. Addressed by word key +
+   * `index` (its place in the word's letter sequence) or by `at` (the code-point
+   * offset, in the word's `qpc` text, of the character it draws).
+   */
+  class Letter {
+    constructor(el, word) { this.el = el; this.word = word; this._page = word._page; }
+    get wordKey() { return this.word.wordKey; }
+    get ayahKey() { return this.word.ayahKey; }
+    get line()    { return this.word.line; }
+    /** 0-based place in the word, reading order. */
+    get index()   { return Number(this.el.dataset.index); }
+    /** The letter as the word's text writes it (`data-text`). */
+    get text()    { return this.el.dataset.text ?? ''; }
+    /** Code-point offset into the word's `qpc` form, or null if absent. */
+    get at()      { const v = this.el.dataset.at; return v == null || v === '' ? null : Number(v); }
+    /** The character at `at` in the word's `qpc` text — the KFGQPC code point
+     *  this ink draws. Needs the form: inline on a dev page, from the sidecar
+     *  on a production page (`page.attachWords`). null when either is missing. */
+    get qpc() {
+      const q = this.word.form('qpc'), at = this.at;
+      return q == null || at == null ? null : ([...q][at] ?? null);
+    }
+    /** `wordKey/index` — unique on the page, stable across builds of the same
+     *  segmentation. A label, not a key the files carry. */
+    get key()     { return this.wordKey + '/' + this.index; }
+    /** Every path of the letter: body first, then its marks as the file has them. */
+    paths()  { return [...this.el.querySelectorAll('path')]; }
+    /** The body ink (`data-kind="body"`): a whole contour, or a cut piece. */
+    body()   { return [...this.el.querySelectorAll('path[data-kind="body"]')]; }
+    /** Whether any body piece was cut from a joined contour (`data-cut="1"`). */
+    get isCut() { return !!this.el.querySelector('path[data-kind="body"][data-cut="1"]'); }
+    /**
+     * The letter's named marks, in text order (`data-at`; FORMAT §6.9 — the
+     * file's own order is the order the ink was found). Selected on
+     * `data-mark`, so the two kinds of body that are also a mark (the dagger
+     * alif drawn as a letter, the fused hamzah: `path[data-kind="body"][data-mark]`)
+     * are included, exactly as `page.marks()` includes them.
+     */
+    marks() {
+      return [...this.el.querySelectorAll('path[data-mark]')].sort((a, b) => atOf(a) - atOf(b));
+    }
+    /** The marks' `data-mark` names, in the same order. */
+    markNames() { return this.marks().map(p => p.dataset.mark); }
+    /** Bounding box in the page's viewBox units, marks included. */
+    box() { return boxInView(this._page.el, this.el); }
+    toString() { return this.key; }
+  }
+  const atOf = p => { const v = p.dataset.at; return v == null || v === '' ? Infinity : Number(v); };
+
   class Ayah {
-    constructor(aid, fragments, page) { this.aid = aid; this.fragments = fragments; this._page = page; }
-    get surah() { return Number(this.aid.split(':')[0]); }
-    get number() { return Number(this.aid.split(':')[1]); }
+    constructor(ayahKey, fragments, page) { this.ayahKey = ayahKey; this.fragments = fragments; this._page = page; }
+    get surah() { return Number(this.ayahKey.split(':')[0]); }
+    get number() { return Number(this.ayahKey.split(':')[1]); }
     /** How many fragments the file says this ayah has on this page (FORMAT §7). */
-    get parts() { return Number(this.fragments[0]?.dataset.ayahParts || this.fragments.length); }
-    get complete() { return this.parts === this.fragments.length; }
-    get markerId() { return this.fragments[0]?.dataset.marker || null; }
-    get marker() { const id = this.markerId; return id ? this._page.el.querySelector('#' + CSS.escape(id)) : null; }
+    get fragmentCount() { return Number(this.fragments[0]?.dataset.ayahFragments || this.fragments.length); }
+    get isComplete() { return this.fragmentCount === this.fragments.length; }
+    get markId() { return this.fragments[0]?.dataset.ayahMark || null; }
+    get mark() { const id = this.markId; return id ? this._page.el.querySelector('#' + CSS.escape(id)) : null; }
     get lines() { return [...new Set(this.fragments.map(f => Number(f.closest('g.line').dataset.line)))]; }
     words() { return this.fragments.flatMap(f => [...f.querySelectorAll('g.word')]).map(e => new Word(e, this._page)); }
-    text(form = 'uthmani') { return this.words().map(w => w.form(form)).join(' '); }
+    text(form = 'rasm_uthmani') { return this.words().map(w => w.form(form)).join(' '); }
   }
 
   class Line {
     constructor(el, page) { this.el = el; this._page = page; }
     get number() { return Number(this.el.dataset.line); }
     words() { return [...this.el.querySelectorAll('g.word')].map(e => new Word(e, this._page)); }
-    text(form = 'uthmani') { return this.words().map(w => w.form(form)).join(' '); }
+    text(form = 'rasm_uthmani') { return this.words().map(w => w.form(form)).join(' '); }
     /** true for the 226 header lines that hold a banner and no words. */
     get isHeader() { return !this.el.querySelector('g.word'); }
     box() { return boxInView(this._page.el, this.el); }
@@ -222,7 +329,7 @@
    *  Every g.line has its own frame (FORMAT §5.2) and the page frame flips y,
    *  so a raw getBBox() is meaningless across lines — compose the CTM. */
   function boxInView(svg, el) {
-    return measured(svg, () => {
+    return whileRendered(svg, () => {
       const b = el.getBBox();
       let m = null;
       /* getCTM() maps to the nearest VIEWPORT — that is CSS pixels, AFTER the
@@ -267,7 +374,45 @@
       if (!el || el.nodeName.toLowerCase() !== 'svg') throw new TypeError('MushafPage needs an <svg> element');
       this.el = el;
       this.number = number;
-      if (stripPolygons) this.dropPolygons();
+      this._forms = null;
+      if (stripPolygons) this.stripPolygons();
+    }
+
+    /**
+     * Attach the page's text sidecar, `index/by-page/NNN.json`. A production
+     * page carries `data-rasm-uthmani` only (FORMAT §6.1); `rasm`, `rasm_imlai`,
+     * `search` and `qpc` live in the sidecar, and `word.form()`, `word.text`,
+     * `page.text()` and `page.search()` read them from here once attached.
+     * Accepts the sidecar object (`{words: [...]}`), an array of its word
+     * records, or an object / Map keyed by wordKey. Returns the record count.
+     * Carried by `clone()`. `createLoader({words: true})` does this for you.
+     */
+    attachWords(data) {
+      let recs;
+      if (!data) recs = [];
+      else if (Array.isArray(data)) recs = data;
+      else if (Array.isArray(data.words)) recs = data.words;
+      else if (data instanceof Map) recs = [...data.values()];
+      else recs = Object.values(data);
+      /* The shipped sidecar spells the key `word_key` (index/by-page/NNN.json,
+       * every release from v1.1.0); `wordKey` is accepted for records a caller
+       * builds in JavaScript. Keying on `wordKey` alone attached nothing from
+       * the real file — every form stayed null and search() kept throwing. */
+      const m = new Map();
+      for (const r of recs) {
+        const k = r && (r.word_key ?? r.wordKey);
+        if (k) m.set(k, r);
+      }
+      this._forms = m;
+      return m.size;
+    }
+
+    /** Is `form` readable for this page's words — inline, or attached? */
+    hasForm(form = 'search') {
+      if (form === 'rasm_uthmani') return true;
+      const w = this.el.querySelector('g.word');
+      if (w && w.dataset[datasetKey(form)] != null) return true;
+      return !!(this._forms && this._forms.size);
     }
 
     /** Parse SVG source. Returns a page you own. */
@@ -283,8 +428,32 @@
 
     /* ---- identity ---- */
 
-    /** dev | production, by whether the ligature layer is present (FORMAT §2). */
-    get profile() { return this.el.querySelector('g.ligature') ? 'dev' : 'production'; }
+    /** dev | production, by whether the ligature layer is present (FORMAT §2).
+     *  A letter page has no ligature layer in either profile — the letter groups
+     *  replace it — so there the dev-only `data-element-id` decides. */
+    get profile() {
+      return this.el.querySelector('g.ligature, path[data-element-id]') ? 'dev' : 'production';
+    }
+
+    /** How deep this file goes, as the root says (`data-decomposition`, FORMAT
+     *  §6.6): `'word'`, `'letter'`, `'ayah'` — or, for a file without the
+     *  attribute, `'letter'` / `'word'` by what it holds, and null if neither. */
+    get decomposition() {
+      const d = this.el.getAttribute('data-decomposition');
+      if (d) return d;
+      if (this.el.querySelector('g.letter')) return 'letter';
+      return this.el.querySelector('g.word') ? 'word' : null;
+    }
+
+    /** Can this page address letters? True on a letter page (schema 2.0.0),
+     *  false on a word page, where every letter method returns [] or null.
+     *  Read off the file, never off a version string. */
+    get hasLetters() {
+      return this.el.getAttribute('data-decomposition') === 'letter' || !!this.el.querySelector('g.letter');
+    }
+
+    /** Letter groups on the page; 0 on a word page. */
+    get letterCount() { return this.el.querySelectorAll('g.word g.letter').length; }
 
     /** Read off the file. Pages 1-2 do not use 0 0 345 550. */
     get viewBox() {
@@ -295,7 +464,7 @@
 
     /** The dev-only invisible ayahPolygon layer: different frame, last in
      *  document order, swallows pointer events. Removed by default on load. */
-    dropPolygons() {
+    stripPolygons() {
       const n = this.el.querySelectorAll('path.ayahPolygon');
       n.forEach(p => p.remove());
       return n.length;
@@ -307,8 +476,10 @@
       const tag = nextId('m') + '-';
       svg.removeAttribute('id');
       svg.querySelectorAll('[id]').forEach(e => { e.id = tag + e.id; });
-      svg.querySelectorAll('g.ayah[data-marker]').forEach(g => { g.dataset.marker = tag + g.dataset.marker; });
-      return new MushafPage(svg, { number: this.number });
+      svg.querySelectorAll('g.ayah-fragment[data-ayah-mark]').forEach(g => { g.dataset.ayahMark = tag + g.dataset.ayahMark; });
+      const c = new MushafPage(svg, { number: this.number });
+      c._forms = this._forms;           // the sidecar is data about the page, not about this element
+      return c;
     }
 
     /* ---- structure ---- */
@@ -324,30 +495,56 @@
     words(sel = {}) {
       let list = [...this.el.querySelectorAll('g.word')];
       if (sel.line != null) list = list.filter(w => w.closest('g.line')?.dataset.line === String(sel.line));
-      if (sel.ayah) list = list.filter(w => w.closest('g.ayah')?.dataset.aid === sel.ayah);
-      if (sel.surah != null) list = list.filter(w => w.dataset.wid.startsWith(sel.surah + ':'));
-      if (sel.wids) { const s = new Set(sel.wids); list = list.filter(w => s.has(w.dataset.wid)); }
+      if (sel.ayah) list = list.filter(w => w.closest('g.ayah-fragment')?.dataset.ayahKey === sel.ayah);
+      if (sel.surah != null) list = list.filter(w => w.dataset.wordKey.startsWith(sel.surah + ':'));
+      if (sel.wordKeys) { const s = new Set(sel.wordKeys); list = list.filter(w => s.has(w.dataset.wordKey)); }
       return list.map(e => new Word(e, this));
     }
-    word(wid) {
-      const e = this.el.querySelector(`g.word[data-wid="${cssq(wid)}"]`);
+    word(wordKey) {
+      const e = this.el.querySelector(`g.word[data-word-key="${cssq(wordKey)}"]`);
       return e ? new Word(e, this) : null;
+    }
+
+    /* ---- letters (letter pages; [] / null on a word page) ---- */
+
+    /** Every letter of a target — the same targets as `resolve()` — in reading
+     *  order, word by word. `[]` on a word page. */
+    letters(target = 'page') {
+      if (!this.hasLetters) return [];
+      return this.resolve(target).flatMap(w => w.letters());
+    }
+    /** One letter by word key and 0-based index. null if either is absent. */
+    letter(wordKey, index) {
+      const w = this.word(wordKey);
+      return w ? w.letter(index) : null;
+    }
+    /** One letter by word key and `qpc` code-point offset (`data-at`). */
+    letterAt(wordKey, offset) {
+      const w = this.word(wordKey);
+      return w ? w.letterAt(offset) : null;
+    }
+    /** The letter a `g.letter` element, or any node inside one, belongs to. */
+    letterOf(node) {
+      const el = node && (node.nodeType === 1 ? node : node.parentElement);
+      const g = el && el.closest ? el.closest('g.letter') : null;
+      const w = g && g.closest('g.word');
+      return g && w && this.el.contains(g) ? new Letter(g, new Word(w, this)) : null;
     }
 
     /** Ayah keys on this page, in reading order, deduplicated. */
     ayahKeys() {
       const seen = new Set(), out = [];
-      for (const g of this.el.querySelectorAll('g.ayah')) {
-        const a = g.dataset.aid;
+      for (const g of this.el.querySelectorAll('g.ayah-fragment')) {
+        const a = g.dataset.ayahKey;
         if (a && !seen.has(a)) { seen.add(a); out.push(a); }
       }
       return out;
     }
     ayahs() { return this.ayahKeys().map(a => this.ayah(a)); }
     /** The WHOLE ayah — all its fragments. Never fragment 1 of N. FORMAT §7. */
-    ayah(aid) {
-      const frags = [...this.el.querySelectorAll(`g.ayah[data-aid="${cssq(aid)}"]`)];
-      return frags.length ? new Ayah(aid, frags, this) : null;
+    ayah(ayahKey) {
+      const frags = [...this.el.querySelectorAll(`g.ayah-fragment[data-ayah-key="${cssq(ayahKey)}"]`)];
+      return frags.length ? new Ayah(ayahKey, frags, this) : null;
     }
 
     /* ---- metadata: the "no database" story ---- */
@@ -367,7 +564,7 @@
         out.set(n, rec);
       }
       for (const w of this.el.querySelectorAll('g.word')) {
-        const n = Number(w.dataset.wid.split(':')[0]);
+        const n = Number(w.dataset.wordKey.split(':')[0]);
         if (!out.has(n)) out.set(n, { number: n, hasBanner: false, hasBasmalah: false });
       }
       return [...out.values()].sort((a, b) => a.number - b.number);
@@ -376,16 +573,16 @@
     /** Divisions that START on this page. All 240 rubʿ boundaries are tagged
      *  even where no rosette is drawn (FORMAT §9.6). */
     divisions() {
-      const out = { juz: [], hizb: [], nisf: [], rub: [] };
-      const keys = { juz: 'juzStart', hizb: 'hizbStart', nisf: 'nisfStart', rub: 'rubStart' };
+      const out = { juz: [], hizb: [], nisf: [], rubu_al_hizb: [] };
+      const keys = { juz: 'juzStart', hizb: 'hizbStart', nisf: 'nisfStart', rubu_al_hizb: 'rubuAlHizbStart' };
       for (const k in keys) {
         const seen = new Set();
-        for (const g of this.el.querySelectorAll(`g.ayah[data-${k}-start]`)) {
-          const n = Number(g.dataset[keys[k]]), aid = g.dataset.aid;
-          const id = n + '@' + aid;
+        for (const g of this.el.querySelectorAll(`g.ayah-fragment[data-${k.replace(/_/g, '-')}-start]`)) {
+          const n = Number(g.dataset[keys[k]]), ayahKey = g.dataset.ayahKey;
+          const id = n + '@' + ayahKey;
           if (seen.has(id)) continue;      // repeated on every fragment
           seen.add(id);
-          out[k].push({ n, aid, line: Number(g.closest('g.line').dataset.line) });
+          out[k].push({ n, ayahKey, line: Number(g.closest('g.line').dataset.line) });
         }
         out[k].sort((a, b) => a.n - b.n);
       }
@@ -393,37 +590,42 @@
     }
 
     /** The DRAWN hizb/rubʿ rosettes (199 corpus-wide for 240 boundaries). */
-    rosettes() {
-      return [...this.el.querySelectorAll('g.hizb-mark')].map(g => ({
-        el: g, aid: g.dataset.aid,
-        rub: Number(g.dataset.rub), rubInHizb: Number(g.dataset.rubInHizb),
+    divisionMarks() {
+      return [...this.el.querySelectorAll('g.division-mark')].map(g => ({
+        el: g, ayahKey: g.dataset.ayahKey,
+        rubu_al_hizb: Number(g.dataset.rubuAlHizb), rubuAlHizbInHizb: Number(g.dataset.rubuAlHizbInHizb),
         nisf: Number(g.dataset.nisf), hizb: Number(g.dataset.hizb), juz: Number(g.dataset.juz)
       }));
     }
 
     /** Sajdah sites, counted by the SIGN not the group: two sites in the corpus
-     *  are split into two groups with unreliable data-aid (FORMAT §10.6). */
+     *  are split into two groups with unreliable data-ayah-key (FORMAT §10.6). */
     sajdahs() {
-      return [...this.el.querySelectorAll('path[data-mark="sajdah-sign"]')].map(p => {
+      return [...this.el.querySelectorAll('path[data-mark="sajdah_mark"]')].map(p => {
         const g = p.closest('g.sajdah-mark');
-        return { el: g || p, sign: p, aid: (g && g.dataset.aid) || p.dataset.aid || null,
+        return { el: g || p, sign: p, ayahKey: (g && g.dataset.ayahKey) || p.dataset.ayahKey || null,
                  line: g ? Number(g.closest('g.line')?.dataset.line) || null : null };
       });
     }
 
-    /** Real ayah medallions only. Pages 1-2 carry 12 decorative rosettes with
-     *  no ayah, which is why this filters on [data-aid] (FORMAT §9.2). */
-    markers() {
-      return [...this.el.querySelectorAll('g.ayah-marker[data-aid]')].map(g => ({
-        el: g, aid: g.dataset.aid, id: g.id,
-        ring: g.querySelector('[data-kind="ayah-marker-ornament"]'),
-        numeral: g.querySelector('[data-kind="ayah-number"]')
+    /** One record per ayah marker, `g.ayah-mark[data-ayah-key]`. Since 2026-09-04
+     *  every marker group carries data-ayah-key; the filter still excludes the 12
+     *  id-less "decorative" groups of page files built before that. On pages
+     *  1-2 the artwork draws each ring twice and the copy sits inside the same
+     *  group as [data-duplicate] (FORMAT §9.2): `ring` is the first, `ringCopies`
+     *  the rest, so a replacement ring can hide them too. */
+    ayahMarks() {
+      return [...this.el.querySelectorAll('g.ayah-mark[data-ayah-key]')].map(g => ({
+        el: g, ayahKey: g.dataset.ayahKey, id: g.id,
+        ring: g.querySelector('[data-kind="ayah_mark_ornament"]:not([data-duplicate])'),
+        ringCopies: [...g.querySelectorAll('[data-kind="ayah_mark_ornament"][data-duplicate]')],
+        numeral: g.querySelector('[data-kind="ayah_number"]')
       }));
     }
-    /** Every .ayah-marker group, decorative rosettes included. */
-    allMarkerGroups() { return [...this.el.querySelectorAll('g.ayah-marker')]; }
+    /** Every .ayah-mark group, the id-less groups of older page files included. */
+    ayahMarkGroups() { return [...this.el.querySelectorAll('g.ayah-mark')]; }
 
-    info() {
+    summary() {
       const vb = this.viewBox, lines = this.lines();
       return {
         page: this.number, profile: this.profile,
@@ -431,9 +633,9 @@
         textLines: lines.filter(l => !l.isHeader).length,
         words: this.wordCount, ayahs: this.ayahKeys().length,
         surahs: this.surahs().map(s => s.number),
-        markers: this.markers().length,
-        decorativeRosettes: this.allMarkerGroups().length - this.markers().length,
-        sajdahs: this.sajdahs().length, rosettes: this.rosettes().length,
+        ayahMarks: this.ayahMarks().length,
+        decorativeAyahMarks: this.ayahMarkGroups().length - this.ayahMarks().length,
+        sajdahs: this.sajdahs().length, divisionMarks: this.divisionMarks().length,
         divisions: this.divisions()
       };
     }
@@ -445,7 +647,7 @@
      *   'page' | '*'            every word
      *   '2:255'                 an ayah (all its fragments, all its lines)
      *   '2:255:3'               one word
-     *   {line: 7} {ayah}{wids}{surah}   a selector
+     *   {line: 7} {ayah}{wordKeys}{surah}   a selector
      *   Word | Word[] | Element | Element[]
      */
     resolve(target) {
@@ -458,23 +660,48 @@
       }
       if (Array.isArray(target)) return target.flatMap(t => this.resolve(t));
       if (target instanceof Word) return [target];
+      if (target instanceof Letter) return [target.word];
       if (target instanceof Ayah) return target.words();
       if (target instanceof Line) return target.words();
       if (target && target.nodeType === 1) {
         if (target.classList.contains('word')) return [new Word(target, this)];
+        const up = target.closest && target.closest('g.word');
+        if (up && target.classList.contains('letter')) return [new Word(up, this)];
         return [...target.querySelectorAll('g.word')].map(e => new Word(e, this));
       }
       if (typeof target === 'object') return this.words(target);
       return [];
     }
 
+    /**
+     * What highlight() and band() paint: letters where the target names
+     * letters — a Letter, a `g.letter` element, `{wordKey, letter: i}` or
+     * `{wordKey, at: n}`, or an array of them — otherwise the words of
+     * resolve(). Both kinds carry paths(), box() and line. A letter target on a
+     * word page resolves to nothing, so the paint is a no-op (count 0).
+     */
+    _inkUnits(target) {
+      if (Array.isArray(target)) return target.flatMap(t => this._inkUnits(t));
+      if (target instanceof Letter) return [target];
+      if (target && target.nodeType === 1 && target.classList.contains('letter')) {
+        const l = this.letterOf(target); return l ? [l] : [];
+      }
+      if (target && typeof target === 'object' && !(target instanceof Word) && target.wordKey != null &&
+          (target.letter != null || target.at != null)) {
+        const l = target.letter != null ? this.letter(target.wordKey, target.letter)
+                                        : this.letterAt(target.wordKey, target.at);
+        return l ? [l] : [];
+      }
+      return this.resolve(target);
+    }
+
     /* ---- text ---- */
 
     /**
      * Text of any target, in any form. Line breaks are the mushaf's own.
-     * FORMAT §9.4: never tokenise on whitespace — data-wid is the word key.
+     * FORMAT §9.4: never tokenise on whitespace — data-word-key is the word key.
      */
-    text(target = 'page', { form = 'uthmani', wordSep = ' ', lineSep = '\n' } = {}) {
+    text(target = 'page', { form = 'rasm_uthmani', wordSep = ' ', lineSep = '\n' } = {}) {
       const words = this.resolve(target);
       let out = '', prevLine = null;
       for (const w of words) {
@@ -491,14 +718,21 @@
 
     /**
      * Search this page's words.
-     * Defaults to data-search, the diacritic-free form, normalised — so a plain
-     * typed query works. FORMAT §6.1: never use data-rasm for a search box.
+     * Defaults to the `search` form, the diacritic-free modern spelling,
+     * normalised — so a plain typed query works. FORMAT §6.1: never search the
+     * rasm. On a production page the form comes from the sidecar: attach it
+     * first (`page.attachWords`, or `createLoader({words: true})`).
      */
     search(query, {
       form = 'search', mode = 'includes', normalize = true, loose = true, limit = Infinity
     } = {}) {
       const q0 = String(query ?? '');
       if (!q0.trim()) return [];
+      if (!this.hasForm(form)) {
+        throw new Error(`text form '${form}' is not on this page: a production page carries ` +
+          `data-rasm-uthmani only. Attach the sidecar first — page.attachWords(await (await ` +
+          `fetch('index/by-page/NNN.json')).json()) — or load with createLoader({words: true}).`);
+      }
       const words = this.words();
       const key = normalize ? normalizeQuery : (s => String(s ?? ''));
 
@@ -515,7 +749,7 @@
           else if (mode === 'exact') { hit = hay === needle; index = hit ? 0 : -1; }
           else if (mode === 'prefix') { hit = hay.startsWith(needle); index = hit ? 0 : -1; }
           else { index = hay.indexOf(needle); hit = index >= 0; }
-          if (hit) { out.push({ word: w, wid: w.wid, value: raw, index }); if (out.length >= limit) break; }
+          if (hit) { out.push({ word: w, wordKey: w.wordKey, value: raw, index }); if (out.length >= limit) break; }
         }
         return out;
       };
@@ -523,7 +757,7 @@
       let hits = run(mode === 'regex' ? q0 : key(q0), key);
       /* second pass only when the strict pass found nothing, so a query that
        * already worked is never silently widened */
-      if (!hits.length && loose && mode !== 'regex' && normalize) hits = run(looseKey(q0), looseKey);
+      if (!hits.length && loose && mode !== 'regex' && normalize) hits = run(loosenQuery(q0), loosenQuery);
       return hits;
     }
 
@@ -532,7 +766,7 @@
     /** Recolour a target's ink. Returns a handle that restores the exact
      *  previous inline value. Mutates THIS page. */
     highlight(target, { className = null, fill = '#c0392b', opacity = null } = {}) {
-      const paths = this.resolve(target).flatMap(w => w.paths());
+      const paths = this._inkUnits(target).flatMap(w => w.paths());
       const prev = paths.map(p => [p, p.style.fill, p.style.opacity]);
       for (const p of paths) {
         if (className) p.classList.add(className);
@@ -606,7 +840,7 @@
       className = 'mushaf-band', height = 'pitch', seam = 0.25
     } = {}) {
       const byLine = new Map();
-      for (const w of this.resolve(target)) {
+      for (const w of this._inkUnits(target)) {
         const b = w.box();                            // INK box: horizontal extent
         const c = byLine.get(w.line);
         byLine.set(w.line, c ? unionBox([c, b]) : b);
@@ -663,9 +897,9 @@
     }
 
     /** Band + ink highlight, the common case. */
-    highlightAyah(aid, opts = {}) {
-      const band = this.band(aid, opts.band || opts);
-      const ink = opts.ink === false ? null : this.highlight(aid, opts.ink || { fill: null, className: 'mushaf-ayah-hl' });
+    highlightAyah(ayahKey, opts = {}) {
+      const band = this.band(ayahKey, opts.band || opts);
+      const ink = opts.ink === false ? null : this.highlight(ayahKey, opts.ink || { fill: null, className: 'mushaf-ayah-hl' });
       return { band, ink, bands: band.bands, remove() { band.remove(); ink && ink.remove(); } };
     }
 
@@ -704,7 +938,7 @@
      * The point is resolved to a printed line first (by vertical band), then to
      * a word on that line. A point in the GAP between two words is awarded with
      * a bias toward the PRECEDING word, because in this print a word's trailing
-     * ink — the tanween of a final ة, the small waw of a pronominal suffix —
+     * ink — the tanwin of a final ة, the small waw of a pronominal suffix —
      * is drawn into the following gap (FORMAT §9.9, §9.10). Naive nearest gets
      * those gaps wrong systematically, always in the same direction.
      *
@@ -720,8 +954,8 @@
       const cache = this._hitCache || (this._hitCache = new Map());
       const boxes = [];
       for (const w of this.words()) {
-        let b = cache.get(w.wid);
-        if (!b) { b = w.box(); cache.set(w.wid, b); }
+        let b = cache.get(w.wordKey);
+        if (!b) { b = w.box(); cache.set(w.wordKey, b); }
         boxes.push({ w, b });
       }
       if (!boxes.length) return null;
@@ -782,7 +1016,93 @@
       }
 
       function hit(w, distance, exact) {
-        return { word: w, wid: w.wid, aid: w.aid, line: w.line, distance, exact };
+        return { word: w, wordKey: w.wordKey, ayahKey: w.ayahKey, line: w.line, distance, exact };
+      }
+    }
+
+    /**
+     * Which LETTER is at this point? null on a word page, and null when no word
+     * is within `maxDistance`.
+     *
+     * Two steps, the word first: the point goes through hitTest() — so the
+     * line, the gap bias and `maxDistance` mean exactly what they mean for
+     * words — or straight to `word` when the caller already knows it. Then,
+     * inside that word, the letter whose INK is under the point (the path's own
+     * fill, `isPointInFill`, so a mark sitting over its neighbour's box still
+     * answers for its own letter), else the letter whose box is nearest.
+     * Letter boxes overlap — a joined letter's box covers its neighbour's
+     * stroke — so a box test alone would answer wrongly on most joins.
+     *
+     * @returns {letter, word, wordKey, index, at, ayahKey, line, distance, exact}
+     *          `exact` is true only when the point is on the letter's ink;
+     *          `distance` is from the point to the letter's box, in viewBox units.
+     */
+    letterHitTest(x, y, { space = 'client', maxDistance = Infinity, gapBias = 0.6, word = null } = {}) {
+      if (!this.hasLetters) return null;
+      let px = x, py = y;
+      if (space === 'client') {
+        const p = this.clientToView(x, y);
+        if (!p) return null;
+        px = p.x; py = p.y;
+      }
+      let w = word;
+      if (w && !(w instanceof Word)) w = this.resolve(w)[0] || null;
+      /* Word boxes overlap where a word's tail runs under its neighbour, and
+       * hitTest() answers a point inside two boxes with the first. The INK
+       * decides: test the letters of every word whose box holds the point, the
+       * hitTest() word first, before falling back to boxes in that word. */
+      let candidates = [];
+      if (!w) {
+        const h = this.hitTest(px, py, { space: 'view', maxDistance, gapBias });
+        w = h && h.word;
+        if (!w) return null;
+        const cache = this._hitCache || (this._hitCache = new Map());
+        for (const o of this.words({ line: w.line })) {
+          if (o.wordKey === w.wordKey) continue;
+          let b = cache.get(o.wordKey);
+          if (!b) { b = o.box(); cache.set(o.wordKey, b); }
+          if (px >= b.x0 && px <= b.x1 && py >= b.y0 && py <= b.y1) candidates.push(o);
+        }
+      }
+      const letters = w.letters();
+      if (!letters.length) return null;
+      const inkLetters = letters.concat(candidates.flatMap(o => o.letters()));
+      const svg = this.el;
+
+      /* ink first: is the point inside one of this letter's filled paths? */
+      const inked = whileRendered(svg, () => {
+        const vp = svg.createSVGPoint(); vp.x = px; vp.y = py;
+        const toScreen = svg.getScreenCTM();
+        if (!toScreen) return null;
+        const sp = vp.matrixTransform(toScreen);
+        for (const l of inkLetters) {
+          for (const p of l.paths()) {
+            const m = p.getScreenCTM();
+            if (!m || typeof p.isPointInFill !== 'function') continue;
+            const lp = sp.matrixTransform(m.inverse());
+            if (p.isPointInFill(lp)) return l;
+          }
+        }
+        return null;
+      });
+      if (inked) return rec(inked, 0, true);
+
+      /* else the nearest letter box; the smaller box wins a tie, since a
+       * point inside two boxes is far likelier on the narrow letter */
+      let best = null;
+      for (const l of letters) {
+        const b = l.box();
+        const dx = px < b.x0 ? b.x0 - px : px > b.x1 ? px - b.x1 : 0;
+        const dy = py < b.y0 ? b.y0 - py : py > b.y1 ? py - b.y1 : 0;
+        const d = Math.hypot(dx, dy), area = b.w * b.h;
+        if (!best || d < best.d - 1e-9 || (Math.abs(d - best.d) <= 1e-9 && area < best.area)) best = { l, d, area };
+      }
+      if (!best || best.d > maxDistance) return null;
+      return rec(best.l, best.d, false);
+
+      function rec(l, distance, exact) {
+        return { letter: l, word: l.word, wordKey: l.wordKey, index: l.index, at: l.at,
+                 ayahKey: l.ayahKey, line: l.line, distance, exact };
       }
     }
 
@@ -806,17 +1126,23 @@
       const host = root || this.el.parentElement || this.el;
       const fn = ev => {
         const direct = ev.target.closest ? ev.target.closest('g.word') : null;
-        const wid = direct ? direct.dataset.wid
-          : (ev.target.closest && ev.target.closest('[data-wid]')?.dataset.wid) || null;
+        const wordKey = direct ? direct.dataset.wordKey
+          : (ev.target.closest && ev.target.closest('[data-word-key]')?.dataset.wordKey) || null;
         let res;
-        if (wid && self.word(wid)) {
-          const w = self.word(wid);
-          res = { word: w, wid: w.wid, aid: w.aid, line: w.line, distance: 0, exact: true };
+        if (wordKey && self.word(wordKey)) {
+          const w = self.word(wordKey);
+          res = { word: w, wordKey: w.wordKey, ayahKey: w.ayahKey, line: w.line, distance: 0, exact: true };
         } else {
           res = self.hitTest(ev.clientX, ev.clientY, { maxDistance, gapBias });
         }
         if (!res) return;
-        if (level === 'ayah') handler({ ...res, ayah: self.ayah(res.aid) }, ev);
+        if (level === 'ayah') handler({ ...res, ayah: self.ayah(res.ayahKey) }, ev);
+        else if (level === 'letter') {
+          /* the word is settled above; the letter is the one under the point in
+           * it. On a word page there is none and the handler gets letter: null */
+          const lh = self.letterHitTest(ev.clientX, ev.clientY, { maxDistance, gapBias });
+          handler(letterResult(res, lh), ev);
+        }
         else handler(res, ev);
       };
       host.addEventListener(event, fn);
@@ -832,10 +1158,14 @@
      */
     marks(sel = {}) {
       const names = (sel.name || sel.family || sel.category) ? markNames(sel) : null;
-      let list = [...this.el.querySelectorAll('path[data-kind="mark"]')];
+      /* `path[data-mark]`, not `path[data-kind="mark"]`: on a letter page the
+       * dagger alif drawn as a letter and the two fused hamzahs are a letter's
+       * BODY that is also a named mark (FORMAT §6.9). On every word page the
+       * two selectors pick the same paths (436,627 each over 604 pages). */
+      let list = [...this.el.querySelectorAll('path[data-mark]')];
       if (names) { const s = new Set(names); list = list.filter(p => s.has(p.dataset.mark)); }
-      if (sel.wid) list = list.filter(p => p.closest('g.word')?.dataset.wid === sel.wid);
-      if (sel.ayah) list = list.filter(p => p.closest('g.ayah')?.dataset.aid === sel.ayah);
+      if (sel.wordKey) list = list.filter(p => p.closest('g.word')?.dataset.wordKey === sel.wordKey);
+      if (sel.ayah) list = list.filter(p => p.closest('g.ayah-fragment')?.dataset.ayahKey === sel.ayah);
       if (sel.line != null) list = list.filter(p => p.closest('g.line')?.dataset.line === String(sel.line));
       return list;
     }
@@ -873,8 +1203,8 @@
       if (dots) s.push(names(p, markNames({ family: 'dots' }), dots));
       if (waqf) s.push(names(p, markNames({ family: 'waqf' }), waqf));
       if (sifr) s.push(names(p, markNames({ family: 'sifr' }), sifr));
-      if (marker) s.push(`${p}[data-kind="ayah-marker-ornament"]{fill:${marker}}`);
-      if (numeral) s.push(`${p}[data-kind="ayah-number"]{fill:${numeral}}`);
+      if (marker) s.push(`${p}[data-kind="ayah_mark_ornament"]{fill:${marker}}`);
+      if (numeral) s.push(`${p}[data-kind="ayah_number"]{fill:${numeral}}`);
       if (byName) for (const n in byName) s.push(`${p}path[data-mark="${n}"]{fill:${byName[n]}}`);
 
       const style = svgEl('style', {});
@@ -895,18 +1225,18 @@
       function names(prefix, list, fill) { return `${prefix}:is(${nameSel(list)}){fill:${fill}}`; }
     }
 
-    /* ---- ayah end-markers ---- */
+    /* ---- ayah end-marks ---- */
 
     /**
      * Restyle the ring and the numeral independently, scale the medallion,
      * replace the ring with a shape of your own while keeping the printed
      * numeral, or hide markers entirely.
-     * Only real markers (g.ayah-marker[data-aid]) are touched — pages 1-2 carry
+     * Only real markers (g.ayah-mark[data-ayah-key]) are touched — pages 1-2 carry
      * 12 decorative rosettes with no ayah.
      */
-    styleMarkers({ ring, numeral, scale, hide = false, replaceRing = null } = {}) {
+    styleAyahMarks({ ring, numeral, scale, hide = false, replaceRing = null } = {}) {
       const undo = [];
-      for (const m of this.markers()) {
+      for (const m of this.ayahMarks()) {
         const g = m.el, prevStyle = g.getAttribute('style');
         undo.push(() => prevStyle == null ? g.removeAttribute('style') : g.setAttribute('style', prevStyle));
         if (hide) { g.style.display = 'none'; continue; }
@@ -932,16 +1262,28 @@
             const old = m.ring, parent = old.parentNode, next = old.nextSibling;
             old.replaceWith(made);
             undo.push(() => { made.remove(); parent.insertBefore(old, next); });
+            // pages 1-2: the artwork's second copy of the ring would show
+            // through the replacement — hide it with the ring it duplicates
+            for (const c of m.ringCopies) {
+              // presentation attribute, not el.style: exact restore (see markers.mjs)
+              const prev = c.getAttribute('display');
+              c.setAttribute('display', 'none');
+              undo.push(() => prev == null ? c.removeAttribute('display') : c.setAttribute('display', prev));
+            }
             continue;
           }
         }
         if (ring) {
-          const prev = m.ring.getAttribute('fill');
-          m.ring.setAttribute('fill', ring);
-          undo.push(() => m.ring.setAttribute('fill', prev));
+          // the ring and, on pages 1-2, the artwork's copy of it drawn on top:
+          // colouring only the first would leave the copy in the old ink
+          for (const r of [m.ring, ...m.ringCopies]) {
+            const prev = r.getAttribute('fill');
+            r.setAttribute('fill', ring);
+            undo.push(() => r.setAttribute('fill', prev));
+          }
         }
       }
-      return { count: this.markers().length, remove() { undo.reverse().forEach(f => f()); } };
+      return { count: this.ayahMarks().length, remove() { undo.reverse().forEach(f => f()); } };
 
       function circleRing(b, colour) {
         return svgEl('circle', {
@@ -952,14 +1294,14 @@
       }
     }
 
-    hideMarkers() { return this.styleMarkers({ hide: true }); }
+    hideAyahMarks() { return this.styleAyahMarks({ hide: true }); }
 
     /* ---- viewBox ---- */
 
     /** Refit the viewBox around whatever the page now contains. */
     refit(pad = 4) {
       const svg = this.el;
-      const vb = measured(svg, () => {
+      const vb = whileRendered(svg, () => {
         const b = svg.getBBox(), r = v => Math.round(v * 1000) / 1000;
         return [r(b.x - pad), r(b.y - pad), r(b.width + 2 * pad), r(b.height + 2 * pad)].join(' ');
       });
@@ -975,20 +1317,20 @@
      * A medallion is kept only when the WHOLE ayah survived — otherwise a
      * one-word crop frames itself around a marker at the far end of the ayah.
      */
-    crop(target, { pad = 4, keepMarkers = true, background = null } = {}) {
-      const keep = new Set(this.resolve(target).map(w => w.wid));
+    crop(target, { pad = 4, keepMarks = true, background = null } = {}) {
+      const keep = new Set(this.resolve(target).map(w => w.wordKey));
       if (!keep.size) return null;
       const copy = this.clone();
       const svg = copy.el;
-      svg.querySelectorAll('g.word').forEach(w => { if (!keep.has(w.dataset.wid)) w.remove(); });
-      svg.querySelectorAll('g.ayah, g.line').forEach(g => { if (!g.querySelector('g.word')) g.remove(); });
-      svg.querySelectorAll('g.ayah-marker').forEach(m => {
-        const aid = m.dataset.aid;
-        if (!keepMarkers || !aid) { m.remove(); return; }
-        const sel = `g.ayah[data-aid="${cssq(aid)}"] g.word`;
+      svg.querySelectorAll('g.word').forEach(w => { if (!keep.has(w.dataset.wordKey)) w.remove(); });
+      svg.querySelectorAll('g.ayah-fragment, g.line').forEach(g => { if (!g.querySelector('g.word')) g.remove(); });
+      svg.querySelectorAll('g.ayah-mark').forEach(m => {
+        const ayahKey = m.dataset.ayahKey;
+        if (!keepMarks || !ayahKey) { m.remove(); return; }
+        const sel = `g.ayah-fragment[data-ayah-key="${cssq(ayahKey)}"] g.word`;
         if (svg.querySelectorAll(sel).length !== this.el.querySelectorAll(sel).length) m.remove();
       });
-      svg.querySelectorAll('g.surah-name, g.basmalah, g.hizb-mark, g.sajdah-mark')
+      svg.querySelectorAll('g.surah-name, g.basmalah, g.division-mark, g.sajdah-mark')
          .forEach(g => { if (!g.querySelector('g.word')) g.remove(); });
       const layer = svg.querySelector('[id$="ayah_markers"]');
       if (layer && !layer.children.length) layer.remove();
@@ -1000,7 +1342,7 @@
       }
       return {
         el: svg, page: copy, viewBox,
-        words: [...svg.querySelectorAll('g.word')].map(e => e.dataset.wid),
+        words: [...svg.querySelectorAll('g.word')].map(e => e.dataset.wordKey),
         toString() { return new XMLSerializer().serializeToString(svg); },
         toDataUrl() {
           return 'data:image/svg+xml;charset=utf-8,' +
@@ -1008,6 +1350,17 @@
         }
       };
     }
+  }
+
+  /** A word-level pointer result carried to letter level. The ink decides:
+   *  where the letter under the point belongs to the neighbouring word (a tail
+   *  drawn under the next word's box), the result names that word too, so
+   *  `word` and `letter` never disagree. No letter (a word page, or nothing
+   *  near): the word result as it was, with `letter: null`. */
+  function letterResult(res, lh) {
+    if (!lh) return { ...res, letter: null, letterHit: null };
+    return { ...res, word: lh.word, wordKey: lh.wordKey, ayahKey: lh.ayahKey, line: lh.line,
+             letter: lh.letter, letterHit: lh };
   }
 
   /* CSS attribute-selector value: the keys are [0-9:] so this is belt and
@@ -1021,31 +1374,115 @@
    * callers can never disturb each other.
    *   const load = createLoader({baseUrl: 'pages/'});
    *   const page = await load(42);
+   *
+   * `words` also fetches and attaches the page's text sidecar
+   * (`index/by-page/NNN.json`, the four forms a production page does not carry
+   * inline): `true` resolves it next to `baseUrl` as `../index/by-page/`, a
+   * string is a base URL, a function is `n => url`. A sidecar that fails to
+   * fetch is an error, not a silent page without search.
    */
   function createLoader({
     baseUrl = 'pages/', pad = 3, ext = '.svg', fetch: f = null,
-    cache = true, stripPolygons = true, name = null
+    cache = true, stripPolygons = true, name = null, words = null,
+    root = null, version = null, level = 'words'
   } = {}) {
     const store = new Map();
     const fetcher = f || ((...a) => globalThis.fetch(...a));
-    const url = n => baseUrl + (name ? name(n) : String(n).padStart(pad, '0') + ext);
+    /* With `version` (and `root`, the folder that holds the version folders),
+     * the page base is read off the published manifests, once, before the
+     * first page — see resolveRelease(). Without it, `baseUrl` is used as given. */
+    let release = null;
+    const ready = version
+      ? () => (release || (release = resolveRelease({ root, version, level, fetch: fetcher })
+          .catch(e => { release = null; throw e; })))
+      : () => Promise.resolve(null);
+    let base = baseUrl, indexBase = null;
+    const url = n => base + (name ? name(n) : String(n).padStart(pad, '0') + ext);
+    const wordsUrl = words === true
+      ? (n => (indexBase || base + '../index/') + 'by-page/' + String(n).padStart(3, '0') + '.json')
+      : typeof words === 'string' ? (n => words + String(n).padStart(3, '0') + '.json')
+      : typeof words === 'function' ? words : null;
 
-    return async function load(n) {
+    async function load(n) {
+      const rel = await ready();
+      if (rel) { base = rel.pages; indexBase = rel.index; }
       const key = String(n);
       if (cache && store.has(key)) return (await store.get(key)).clone();
       const p = (async () => {
         const res = await fetcher(url(n));
         if (!res.ok) throw new Error(`HTTP ${res.status} for page ${n} (${url(n)})`);
         const page = MushafPage.parse(await res.text(), { number: Number(n), stripPolygons });
+        if (wordsUrl) {
+          const wr = await fetcher(wordsUrl(n));
+          if (!wr.ok) throw new Error(`HTTP ${wr.status} for the words of page ${n} (${wordsUrl(n)})`);
+          page.attachWords(await wr.json());
+        }
         return page;
       })();
       if (cache) store.set(key, p);
       try { return (await p).clone(); }
       catch (e) { store.delete(key); throw e; }
-    };
+    }
+    /** The release this loader reads — `{version, level, layout, base, pages,
+     *  index, manifest, levels}` — or null when it was given a plain baseUrl. */
+    load.release = () => ready();
+    return load;
   }
 
-  const version = '0.1.0';
+  /**
+   * Where a published version's pages are, read off its manifests.
+   *
+   *   root      the folder that holds the version folders, e.g.
+   *             'https://cdn.quran.ws/svg/elements/'
+   *   version   'v1.1.2', 'v2.0.0', … or 'latest' (reads `root/latest.json`)
+   *   level     'words' (default) | 'letters'
+   *
+   * The version's `manifest.json` decides the layout, not the version number:
+   *   - it names `levels` → each level has its own folder:
+   *       {version}/words/pages/…, {version}/letters/pages/… (from v2.0.0);
+   *   - it does not → the version is word pages only, directly under its
+   *     folder: {version}/pages/… (every version up to v1.1.2).
+   * Asking a word-only version for `letters`, or naming a level the manifest
+   * does not list, is an error that names what the version does have: a loader
+   * that quietly served words when asked for letters would hide the mistake.
+   */
+  async function resolveRelease({ root, version = 'latest', level = 'words', fetch: f = null } = {}) {
+    if (!root) throw new Error('resolveRelease needs `root`, the folder that holds the version folders');
+    const fetcher = f || ((...a) => globalThis.fetch(...a));
+    const slash = s => (s.endsWith('/') ? s : s + '/');
+    const r = slash(String(root));
+    const getJson = async u => {
+      const res = await fetcher(u);
+      if (!res.ok) throw new Error(`HTTP ${res.status} for ${u}`);
+      return res.json();
+    };
+    let manifestUrl;
+    if (version === 'latest') {
+      const latest = await getJson(r + 'latest.json');
+      version = latest.version;
+      manifestUrl = latest.manifest || r + version + '/manifest.json';
+    } else {
+      manifestUrl = r + version + '/manifest.json';
+    }
+    const manifest = await getJson(manifestUrl);
+    const versionBase = slash(manifest.base || manifestUrl.replace(/manifest\.json$/, ''));
+    if (manifest.levels && typeof manifest.levels === 'object') {
+      const have = Object.keys(manifest.levels);
+      const lv = manifest.levels[level];
+      if (!lv) throw new Error(`${version} has no '${level}' level; it has: ${have.join(', ')}`);
+      const base = slash(lv.base || versionBase + level + '/');
+      return { version, level, layout: 'levels', base, pages: base + 'pages/', index: base + 'index/',
+               manifest: lv.manifest || base + 'manifest.json', levels: have };
+    }
+    if (level !== 'words') {
+      throw new Error(`${version} has word pages only (no 'levels' in its manifest); ` +
+                      `'${level}' needs a version that publishes levels`);
+    }
+    return { version, level: 'words', layout: 'flat', base: versionBase, pages: versionBase + 'pages/',
+             index: versionBase + 'index/', manifest: manifestUrl, levels: ['words'] };
+  }
+
+  const version = '0.3.0';
 
   /* ===== layout.mjs ===== */
   /* mushaf.js — layout: leading, and filling a viewport with it. */
@@ -1062,7 +1499,7 @@
    * Mutates the page you hand it. Handle restores the previous transforms and
    * viewBox exactly.
    */
-  function setLineGap(page, gap, { pad = 6, carryMarkers = true } = {}) {
+  function setLineGap(page, gap, { pad = 6, carryMarks = true } = {}) {
     const svg = page.el;
     const lines = [...svg.querySelectorAll('g.line')];
     if (lines.length < 2) return { gap: 0, viewBox: svg.getAttribute('viewBox'), remove() {} };
@@ -1083,9 +1520,9 @@
       line.setAttribute('transform', `translate(0 ${dy.toFixed(3)})`);
     });
 
-    if (carryMarkers) {
-      for (const m of page.markers()) {
-        const parts = svg.querySelectorAll(`g.ayah[data-aid="${m.aid}"]`);
+    if (carryMarks) {
+      for (const m of page.ayahMarks()) {
+        const parts = svg.querySelectorAll(`g.ayah-fragment[data-ayah-key="${m.ayahKey}"]`);
         const last = parts[parts.length - 1];
         if (!last) continue;
         const dy = shift.get(last.closest('g.line').dataset.line) || 0;
@@ -1143,7 +1580,7 @@
    * listeners.
    */
   function fitToViewport(page, {
-    width, height, element = null, maxGap = Infinity, pad = 6, carryMarkers = true, observe = false
+    width, height, element = null, maxGap = Infinity, pad = 6, carryMarks = true, observe = false
   } = {}) {
     let applied = null, ro = null;
 
@@ -1162,7 +1599,7 @@
       const gap = gapToFill({ pageW: vb.w, pageH: vb.h, lines, viewW: v.w, viewH: v.h, max: maxGap });
       const waste = wastedFraction({ pageW: vb.w, pageH: vb.h, viewW: v.w, viewH: v.h });
       if (gap <= 0) return { gap: 0, lines, viewport: v, wasted: waste, viewBox: page.el.getAttribute('viewBox') };
-      applied = setLineGap(page, gap, { pad, carryMarkers });
+      applied = setLineGap(page, gap, { pad, carryMarks });
       return { gap, lines, viewport: v, wasted: waste, viewBox: applied.viewBox };
     };
 
@@ -1196,7 +1633,7 @@
    *   the per-word hit layer   a sibling div over the svg      THE ONLY TAKER
    *
    * One <span> per word, absolutely positioned on that word's rendered box,
-   * carrying its data-wid and its real Unicode. That is simultaneously what
+   * carrying its data-word-key and its real Unicode. That is simultaneously what
    * native text selection needs, what hover needs, and what a gap-aware tap
    * needs, so it is measured once and shared.
    *
@@ -1243,7 +1680,7 @@
    * @param form   which text form the spans carry (what a drag copies)
    * @param pad    extra px around each word's box, for fat fingers
    */
-  function acquireHitLayer(page, { mount = null, form = 'uthmani', pad = 0 } = {}) {
+  function acquireHitLayer(page, { mount = null, form = 'rasm_uthmani', pad = 0 } = {}) {
     const svg = page.el;
     let rec = LAYERS.get(svg);
 
@@ -1265,7 +1702,7 @@
 
       rec = {
         page, svg, doc, stage, layer, prevPos, refs: 0, form, pad,
-        byWid: new Map(), ro: null, listeners: new Set()
+        byWordKey: new Map(), ro: null, listeners: new Set()
       };
       LAYERS.set(svg, rec);
 
@@ -1301,11 +1738,11 @@
          * selection — the user resizes the window and loses what they had
          * highlighted. Remember which WORDS were selected and put the selection
          * back on the new spans afterwards. */
-        const keep = selectedWidsIn(rec);
+        const keep = selectedWordKeysIn(rec);
 
         const origin = layer.getBoundingClientRect();
         layer.textContent = '';
-        rec.byWid.clear();
+        rec.byWordKey.clear();
 
         /* pass 1: measure the ink, grouped by printed line */
         const rows = new Map();
@@ -1314,7 +1751,7 @@
           if (!r.width || !r.height) continue;
           const line = g.closest('g.line')?.dataset.line || '';
           const rec1 = {
-            g, line, wid: g.dataset.wid, aid: g.closest('g.ayah')?.dataset.aid || '',
+            g, line, wordKey: g.dataset.wordKey, ayahKey: g.closest('g.ayah-fragment')?.dataset.ayahKey || '',
             ink: { left: r.left, top: r.top, right: r.right, bottom: r.bottom,
                    width: r.width, height: r.height }
           };
@@ -1364,10 +1801,10 @@
 
           for (const w of ws) {
             const s = doc.createElement('span');
-            s.textContent = (w.g.dataset[rec.form] || w.g.dataset.uthmani || '') + ' ';
-            s.dataset.wid = w.wid;
+            s.textContent = (w.g.dataset[datasetKey(rec.form)] || w.g.dataset.rasmUthmani || '') + ' ';
+            s.dataset.wordKey = w.wordKey;
             s.dataset.line = w.line;
-            s.dataset.aid = w.aid;
+            s.dataset.ayahKey = w.ayahKey;
             /* the ink box travels with the span so a consumer drawing a band
                never has to re-measure — and never uses the hit box by mistake */
             s.dataset.ink = [w.ink.left - origin.left, w.ink.top - origin.top,
@@ -1378,12 +1815,12 @@
             s.style.height = (w.hit.bottom - w.hit.top + 2 * rec.pad) + 'px';
             s.style.fontSize = s.style.lineHeight = w.ink.height + 'px';
             layer.appendChild(s);
-            rec.byWid.set(w.wid, s);
+            rec.byWordKey.set(w.wordKey, s);
           }
         }
         if (keep.length) restoreSelection(rec, keep);
         for (const fn of rec.listeners) fn(rec);
-        return rec.byWid.size;
+        return rec.byWordKey.size;
       };
       rec.build();
 
@@ -1402,16 +1839,16 @@
     return {
       get layer() { return rec.layer; },
       get stage() { return rec.stage; },
-      get count() { return rec.byWid.size; },
+      get count() { return rec.byWordKey.size; },
       get refs() { return rec.refs; },
       get form() { return rec.form; },
       /** Change the text the spans carry (what a drag copies). Rebuilds once. */
       setForm(f) { rec.form = f; rec.build(); },
       spans() { return [...rec.layer.querySelectorAll('span')]; },
-      spanOf(wid) { return rec.byWid.get(wid) || null; },
-      widOf(node) {
+      spanOf(wordKey) { return rec.byWordKey.get(wordKey) || null; },
+      wordKeyOf(node) {
         const el = node && (node.nodeType === 1 ? node : node.parentElement);
-        return el?.closest('.mushaf-hitlayer span')?.dataset.wid || null;
+        return el?.closest('.mushaf-hitlayer span')?.dataset.wordKey || null;
       },
       rebuild() { return rec.build(); },
       /** Called after every rebuild, so a consumer can re-apply its own state. */
@@ -1423,10 +1860,10 @@
        */
       wordAt(clientX, clientY, opts = {}) {
         const hit = rec.doc.elementFromPoint(clientX, clientY);
-        const wid = this.widOf(hit);
-        if (wid) {
-          const w = page.word(wid);
-          return w && { word: w, wid, aid: w.aid, line: w.line, distance: 0, exact: true };
+        const wordKey = this.wordKeyOf(hit);
+        if (wordKey) {
+          const w = page.word(wordKey);
+          return w && { word: w, wordKey, ayahKey: w.ayahKey, line: w.line, distance: 0, exact: true };
         }
         return page.hitTest(clientX, clientY, opts);
       },
@@ -1448,17 +1885,17 @@
   function hasHitLayer(page) { return LAYERS.has(page.el); }
 
   /* Which words does the current selection cover, if it is inside this layer? */
-  function selectedWidsIn(rec) {
+  function selectedWordKeysIn(rec) {
     const sel = rec.doc.defaultView.getSelection();
     if (!sel || !sel.rangeCount || sel.isCollapsed) return [];
     const r = sel.getRangeAt(0);
     const out = [];
-    for (const s of rec.layer.querySelectorAll('span')) if (r.intersectsNode(s)) out.push(s.dataset.wid);
+    for (const s of rec.layer.querySelectorAll('span')) if (r.intersectsNode(s)) out.push(s.dataset.wordKey);
     return out;
   }
 
-  function restoreSelection(rec, wids) {
-    const a = rec.byWid.get(wids[0]), b = rec.byWid.get(wids[wids.length - 1]);
+  function restoreSelection(rec, wordKeys) {
+    const a = rec.byWordKey.get(wordKeys[0]), b = rec.byWordKey.get(wordKeys[wordKeys.length - 1]);
     if (!a || !b) return;
     const r = rec.doc.createRange();
     r.setStartBefore(a);
@@ -1474,19 +1911,29 @@
     event, level, layerOpts, maxDistance, gapBias, leaveHandler = null
   } = {}) {
     const hl = acquireHitLayer(page, layerOpts);
-    let lastWid = null;
+    let lastWordKey = null;
 
     const fn = ev => {
-      const res = hl.wordAt(ev.clientX, ev.clientY, { maxDistance, gapBias });
+      let res = hl.wordAt(ev.clientX, ev.clientY, { maxDistance, gapBias });
+      if (res && level === 'letter') {
+        /* the letter is the one whose ink is under the point (page.letterHitTest);
+         * when that ink belongs to the neighbouring word, the result names that
+         * word (letterResult). On a word page there is no letter: letter is
+         * null and the word result fires as at word level. */
+        const lh = page.letterHitTest(ev.clientX, ev.clientY, { maxDistance, gapBias });
+        res = letterResult(res, lh);
+      }
       if (!res) {
-        if (leaveHandler && lastWid) { lastWid = null; leaveHandler(ev); }
+        if (leaveHandler && lastWordKey) { lastWordKey = null; leaveHandler(ev); }
         return;
       }
       if (event === 'pointermove') {
-        if (res.wid === lastWid) return;
-        lastWid = res.wid;
+        /* at letter level, moving between two letters of one word is a change */
+        const k = level === 'letter' && res.letter ? res.letter.key : res.wordKey;
+        if (k === lastWordKey) return;
+        lastWordKey = k;
       }
-      handler(level === 'ayah' ? { ...res, ayah: page.ayah(res.aid) } : res, ev);
+      handler(level === 'ayah' ? { ...res, ayah: page.ayah(res.ayahKey) } : res, ev);
     };
 
     /* listen on the STAGE, so both the spans and the gaps between them are
@@ -1606,11 +2053,11 @@
 
   /**
    * @param form      which text form Ctrl+C copies
-   * @param citation  true -> "…text… (2:255)"; or fn(words, text, aids) -> string
-   * @param onSelect  {text, words, aids} on every selection change
+   * @param citation  true -> "…text… (2:255)"; or fn(words, text, ayahKeys) -> string
+   * @param onSelect  {text, words, ayahKeys} on every selection change
    */
   function attachSelection(page, {
-    mount = null, form = 'uthmani', citation = false, onSelect = null, copy = true,
+    mount = null, form = 'rasm_uthmani', citation = false, onSelect = null, copy = true,
     paintBand = true, bandFill = '#2d6fd6', bandOpacity = 0.25, bandPadX = 0.6
   } = {}) {
     const hl = acquireHitLayer(page, { mount, form });
@@ -1641,14 +2088,14 @@
       return hl.spans().filter(s => r.intersectsNode(s));
     }
     function selectedWords() {
-      return selectedSpans().map(s => page.word(s.dataset.wid)).filter(Boolean);
+      return selectedSpans().map(s => page.word(s.dataset.wordKey)).filter(Boolean);
     }
 
-    /** The payload, built from data-wid — the mushaf's own line breaks kept. */
+    /** The payload, built from data-word-key — the mushaf's own line breaks kept. */
     function text(which = copyForm) {
       let out = '', prevLine = null;
       for (const s of selectedSpans()) {
-        const w = page.word(s.dataset.wid);
+        const w = page.word(s.dataset.wordKey);
         const v = w && w.form(which);
         if (!v) continue;
         out += (prevLine !== null && s.dataset.line !== prevLine ? '\n' : (out ? ' ' : '')) + v;
@@ -1663,10 +2110,10 @@
       const body = text(which);
       if (!body || !citation) return body;
       const words = selectedWords();
-      const aids = [...new Set(words.map(w => w.aid))];
-      if (typeof citation === 'function') return citation(words, body, aids);
-      const ref = aids.length === 1 ? aids[0]
-        : aids[0] + '–' + aids[aids.length - 1].split(':')[1];
+      const ayahKeys = [...new Set(words.map(w => w.ayahKey))];
+      if (typeof citation === 'function') return citation(words, body, ayahKeys);
+      const ref = ayahKeys.length === 1 ? ayahKeys[0]
+        : ayahKeys[0] + '–' + ayahKeys[ayahKeys.length - 1].split(':')[1];
       return `${body} (${ref})`;
     }
 
@@ -1702,7 +2149,7 @@
         if (paintBand) repaint();
         if (onSelect) {
           const words = selectedWords();
-          onSelect({ text: text(), words, aids: [...new Set(words.map(w => w.aid))] });
+          onSelect({ text: text(), words, ayahKeys: [...new Set(words.map(w => w.ayahKey))] });
         }
       } finally { painting = false; }
     };
@@ -1733,8 +2180,8 @@
       rebuild: () => hl.rebuild(),
       spans: () => hl.spans(),
       words: selectedWords, text, payload,
-      selectWords(wids) {
-        const list = wids.map(w => hl.spanOf(w)).filter(Boolean);
+      selectWords(wordKeys) {
+        const list = wordKeys.map(w => hl.spanOf(w)).filter(Boolean);
         if (!list.length) return false;
         const r = doc.createRange();
         r.setStartBefore(list[0]);
@@ -1772,17 +2219,17 @@
    */
 
   /**
-   * @param target  anything MushafPage#resolve accepts: '2:255', {line: 7}, wids…
+   * @param target  anything MushafPage#resolve accepts: '2:255', {line: 7}, wordKeys…
    * @param mode    'hide' | 'block' | 'blur'
-   * @param order   'reading' (data-wid order) | 'reverse'
+   * @param order   'reading' (data-word-key order) | 'reverse'
    */
   function mask(page, target = 'page', {
     mode = 'hide', color = '#d8d3c6', blur = 2.2, rx = 1.2, padX = 0.6, padY = 0.8, order = 'reading'
   } = {}) {
-    const words = page.resolve(target).slice().sort(byWid);
+    const words = page.resolve(target).slice().sort(byWordKey);
     if (order === 'reverse') words.reverse();
 
-    const hidden = new Set(words.map(w => w.wid));
+    const hidden = new Set(words.map(w => w.wordKey));
     const undo = [];
     let filter = null, cover = null;
 
@@ -1815,7 +2262,7 @@
       }
       /* block */
       if (on) {
-        if (rects.has(w.wid)) { rects.get(w.wid).style.display = ''; return; }
+        if (rects.has(w.wordKey)) { rects.get(w.wordKey).style.display = ''; return; }
         const b = w.box();
         const r = document.createElementNS(SVGNS, 'rect');
         r.setAttribute('x', (b.x0 - padX).toFixed(3));
@@ -1825,9 +2272,9 @@
         r.setAttribute('rx', String(rx));
         r.setAttribute('fill', color);
         cover.appendChild(r);
-        rects.set(w.wid, r);
+        rects.set(w.wordKey, r);
       } else {
-        const r = rects.get(w.wid);
+        const r = rects.get(w.wordKey);
         if (r) r.style.display = 'none';
       }
     }
@@ -1844,8 +2291,8 @@
         let done = 0;
         for (const w of words) {
           if (done >= n) break;
-          if (!hidden.has(w.wid)) continue;
-          hidden.delete(w.wid); paint(w, false); done++;
+          if (!hidden.has(w.wordKey)) continue;
+          hidden.delete(w.wordKey); paint(w, false); done++;
         }
         return api.revealedCount;
       },
@@ -1855,18 +2302,18 @@
         let done = 0;
         for (let i = words.length - 1; i >= 0 && done < n; i--) {
           const w = words[i];
-          if (hidden.has(w.wid)) continue;
-          hidden.add(w.wid); paint(w, true); done++;
+          if (hidden.has(w.wordKey)) continue;
+          hidden.add(w.wordKey); paint(w, true); done++;
         }
         return api.revealedCount;
       },
-      revealWord(wid) {
-        const w = words.find(x => x.wid === wid);
-        if (w && hidden.has(wid)) { hidden.delete(wid); paint(w, false); }
+      revealWord(wordKey) {
+        const w = words.find(x => x.wordKey === wordKey);
+        if (w && hidden.has(wordKey)) { hidden.delete(wordKey); paint(w, false); }
         return api.revealedCount;
       },
-      revealAll() { for (const w of words) if (hidden.has(w.wid)) { hidden.delete(w.wid); paint(w, false); } return words.length; },
-      hideAll() { for (const w of words) if (!hidden.has(w.wid)) { hidden.add(w.wid); paint(w, true); } return 0; },
+      revealAll() { for (const w of words) if (hidden.has(w.wordKey)) { hidden.delete(w.wordKey); paint(w, false); } return words.length; },
+      hideAll() { for (const w of words) if (!hidden.has(w.wordKey)) { hidden.add(w.wordKey); paint(w, true); } return 0; },
       remove() {
         for (const w of undo) { w.el.style.visibility = ''; w.el.style.filter = ''; }
         filter && filter.remove();
@@ -1878,9 +2325,9 @@
   }
 
   /** Mask everything from a word onward — the usual "cover the rest" drill. */
-  function maskFrom(page, wid, opts = {}) {
-    const all = page.words().sort(byWid);
-    const i = all.findIndex(w => w.wid === wid);
+  function maskFrom(page, wordKey, opts = {}) {
+    const all = page.words().sort(byWordKey);
+    const i = all.findIndex(w => w.wordKey === wordKey);
     return mask(page, i < 0 ? [] : all.slice(i), opts);
   }
 
@@ -1905,14 +2352,14 @@
     lit = 1, byAyah = false, grey = '#c9c4b8', ink = '#231f20', markers = true, at = 0
   } = {}) {
     const theme = page.theme({ ink: grey });
-    const steps = byAyah ? page.ayahKeys() : page.words().map(w => w.wid);
+    const steps = byAyah ? page.ayahKeys() : page.words().map(w => w.wordKey);
 
     const closes = new Map();
     if (markers) {
-      for (const mk of page.markers()) {
-        const ayah = page.ayah(mk.aid);
+      for (const mk of page.ayahMarks()) {
+        const ayah = page.ayah(mk.ayahKey);
         const last = ayah && ayah.words().pop();
-        if (last) closes.set(mk.aid, steps.indexOf(byAyah ? mk.aid : last.wid));
+        if (last) closes.set(mk.ayahKey, steps.indexOf(byAyah ? mk.ayahKey : last.wordKey));
       }
     }
 
@@ -1924,8 +2371,8 @@
       if (i < 0) return;
       const keys = steps.slice(Math.max(0, i - lit + 1), i + 1);
       if (keys.length) held.push(page.highlight(keys, { fill: ink }));
-      for (const [aid, k] of closes)
-        if (k >= 0 && i >= k) held.push(inkPaths(page.ayah(aid).marker, ink));
+      for (const [ayahKey, k] of closes)
+        if (k >= 0 && i >= k) held.push(inkPaths(page.ayah(ayahKey).mark, ink));
     }
     paint(Math.min(steps.length - 1, Math.max(0, at)));
 
@@ -1952,9 +2399,8 @@
     };
   }
 
-  function byWid(a, b) {
-    const x = a.parts, y = b.parts;
-    return (x[0] - y[0]) || (x[1] - y[1]) || (x[2] - y[2]);
+  function byWordKey(a, b) {
+    return (a.surah - b.surah) || (a.ayah - b.ayah) || (a.number - b.number);
   }
 
   /* ===== a11y.mjs ===== */
@@ -1975,7 +2421,7 @@
    * @param label  the <svg>'s own accessible name
    */
   function annotate(page, {
-    form = 'uthmani', level = 'both', label = null, lang = 'ar', deferToTextLayer = false
+    form = 'rasm_uthmani', level = 'both', label = null, lang = 'ar', deferToTextLayer = false
   } = {}) {
     const svg = page.el;
     const undo = [];
@@ -2001,7 +2447,7 @@
     const auto = label || (
       'Quran page' + (page.number ? ' ' + page.number : '') +
       (named ? ', surah ' + named.latin : '') +
-      ', ayat ' + (page.ayahKeys()[0] || '?') + ' to ' + (page.ayahKeys().slice(-1)[0] || '?')
+      ', ayahs ' + (page.ayahKeys()[0] || '?') + ' to ' + (page.ayahKeys().slice(-1)[0] || '?')
     );
     set(svg, 'role', 'group');
     set(svg, 'aria-label', auto);
@@ -2023,7 +2469,7 @@
         a.fragments.forEach((f, i) => {
           set(f, 'role', 'group');
           set(f, 'aria-label',
-            `Ayah ${a.aid}` + (a.fragments.length > 1 ? `, part ${i + 1} of ${a.fragments.length}` : ''));
+            `Ayah ${a.ayahKey}` + (a.fragments.length > 1 ? `, part ${i + 1} of ${a.fragments.length}` : ''));
         });
         ayahs++;
       }
@@ -2034,7 +2480,7 @@
       set(g, 'role', 'img');
       set(g, 'aria-label', g.classList.contains('surah-name')
         ? `Surah ${d.sid} ${d.surahNameAr || ''} (${d.surahNameLatin || ''})`.trim()
-        : 'Bismillah ar-Rahman ar-Rahim');
+        : 'Basmalah Rahman ar-Rahim');
     }
 
     return { words, ayahs, label: auto, remove() { undo.reverse().forEach(f => f()); } };
@@ -2184,7 +2630,7 @@
    * first ayah of each page is enough to answer pageOf() by binary search.
    */
 
-  const num = aid => { const [s, a] = String(aid).split(':').map(Number); return s * 1000 + a; };
+  const num = ayahKey => { const [s, a] = String(ayahKey).split(':').map(Number); return s * 1000 + a; };
 
   class MushafAtlas {
     constructor(data) {
@@ -2198,8 +2644,8 @@
     get edition() { return this.data.edition; }
 
     /** Which page draws this ayah? */
-    pageOf(aid) {
-      const k = num(aid);
+    pageOf(ayahKey) {
+      const k = num(ayahKey);
       const f = this._first;
       if (k < f[0]) return null;
       let lo = 0, hi = f.length - 1;
@@ -2207,7 +2653,7 @@
       return lo + 1;
     }
     /** Which page is a whole word key on? */
-    pageOfWord(wid) { const p = String(wid).split(':'); return this.pageOf(p[0] + ':' + p[1]); }
+    pageOfWord(wordKey) { const p = String(wordKey).split(':'); return this.pageOf(p[0] + ':' + p[1]); }
 
     /** The first and last ayah drawn on a page. */
     pageRange(n) {
@@ -2234,7 +2680,7 @@
     division(kind, n) { return (this.data[kind] || []).find(d => d.n === Number(n)) || null; }
     juz(n) { return this.division('juz', n); }
     hizb(n) { return this.division('hizb', n); }
-    rub(n) { return this.division('rub', n); }
+    rubu_al_hizb(n) { return this.division('rubu_al_hizb', n); }
     nisf(n) { return this.division('nisf', n); }
 
     /** [firstPage, lastPage] of a juz. */
@@ -2245,15 +2691,15 @@
     }
 
     /** Which juz / hizb / rubʿ is this ayah in? */
-    divisionAt(kind, aid) {
-      const k = num(aid), list = this.data[kind] || [];
+    divisionAt(kind, ayahKey) {
+      const k = num(ayahKey), list = this.data[kind] || [];
       let out = null;
-      for (const d of list) { if (num(d.aid) <= k) out = d; else break; }
+      for (const d of list) { if (num(d.ayahKey) <= k) out = d; else break; }
       return out;
     }
-    juzAt(aid) { return this.divisionAt('juz', aid); }
-    hizbAt(aid) { return this.divisionAt('hizb', aid); }
-    rubAt(aid) { return this.divisionAt('rub', aid); }
+    juzAt(ayahKey) { return this.divisionAt('juz', ayahKey); }
+    hizbAt(ayahKey) { return this.divisionAt('hizb', ayahKey); }
+    rubuAlHizbAt(ayahKey) { return this.divisionAt('rubu_al_hizb', ayahKey); }
   }
 
   async function loadAtlas(url = 'atlas.json', { fetch: f = null } = {}) {
@@ -2265,13 +2711,13 @@
   function atlasFrom(data) { return new MushafAtlas(data); }
 
   /* ===== markers.mjs ===== */
-  /* markers.mjs — swappable, recolourable ayah end-markers.
+  /* markers.mjs — swappable, recolourable ayah end-marks.
    *
    * The medallion at the end of an ayah is
    *
-   *   <g class="ayah-marker" data-aid="2:256">
+   *   <g class="ayah-mark" data-ayah-key="2:256">
    *     <g transform="translate(…) scale(0.011 -0.011)">
-   *       <path data-kind="ayah-marker-ornament" d="…"/>   the RING
+   *       <path data-kind="ayah_mark_ornament" d="…"/>   the RING
    *     </g>
    *     … the numeral group …
    *   </g>
@@ -2283,11 +2729,11 @@
    *
    * ─── nothing is redistributed ───────────────────────────────────────────────
    *
-   * No marker outline ships with this library. `loadMarkerSet()` takes a base URL
+   * No marker outline ships with this library. `loadMarkSet()` takes a base URL
    * and fetches `collection.json` and each marker SVG at runtime. The reference
    * set is
    *
-   *   https://github.com/quranpedia/ayah-markers
+   *   https://github.com/quranpedia/ayah-marks
    *
    * whose outlines are traced from twenty type families and carry THOSE families'
    * licences, which differ from one another. Read `collection.json` — every
@@ -2315,7 +2761,7 @@
    *
    * so setting `--fill-base`, `--fill-1`, `--fill-2`, `--fill-3`, `--ink-base`,
    * `--ink-1` or `--ink-2` on ANY ancestor recolours the drawing with no
-   * JavaScript at all. `colourAyahMarkers()` is a convenience over
+   * JavaScript at all. `colourAyahMarks()` is a convenience over
    * `element.style.setProperty`, nothing more. Each design uses only some of the
    * parts; `outline.parts` lists the ones it actually draws.
    */
@@ -2323,7 +2769,7 @@
   const NS = 'http://www.w3.org/2000/svg';   /* core.mjs exports SVGNS; the flat
      global build puts every module in one scope, so the name must be local */
 
-  /* one MarkerSet per base URL, so two consumers share the fetches */
+  /* one MarkSet per base URL, so two consumers share the fetches */
   const SETS = new Map();
 
   /* the original ring of every marker group we have touched */
@@ -2335,7 +2781,7 @@
    * Load a marker set's index. Fetches `collection.json` once; the outlines
    * themselves are fetched lazily, on first use of each.
    *
-   *   const set = await loadMarkerSet('https://example.org/ayah-markers/');
+   *   const set = await loadMarkSet('https://example.org/ayah-marks/');
    *   set.list()                       // [{id, family, weight, sources, …}, …]
    *   await set.outline('017-regular') // {viewBox, box, parts, number, …}
    *
@@ -2346,7 +2792,7 @@
    * @param fetch    an override, for tests or for a caller with its own client
    * @param cache    false to bypass the per-URL cache (a retry after a failure)
    */
-  function loadMarkerSet(baseUrl, { fetch: f = null, cache = true } = {}) {
+  function loadMarkSet(baseUrl, { fetch: f = null, cache = true } = {}) {
     const base = String(baseUrl || '').replace(/\/?$/, '/');
     if (cache && SETS.has(base)) return SETS.get(base);
 
@@ -2380,7 +2826,7 @@
             license: s.license }))
         };
       });
-      return new MarkerSet(base, records, fetcher);
+      return new MarkSet(base, records, fetcher);
     })();
 
     if (cache) {
@@ -2390,7 +2836,7 @@
     return p;
   }
 
-  class MarkerSet {
+  class MarkSet {
     constructor(base, records, fetcher) {
       this.baseUrl = base;
       this.name = null;
@@ -2458,7 +2904,7 @@
        getBBox() is meaningless on a detached, unrendered tree. */
     const probe = document.createElementNS(NS, 'svg');
     for (const g of groups) probe.appendChild(document.importNode(g, true));
-    const box = measured(probe, () => {
+    const box = whileRendered(probe, () => {
       const b = probe.getBBox();
       return { x: b.x, y: b.y, w: b.width, h: b.height };
     });
@@ -2514,7 +2960,7 @@
    * transform is written in.
    */
   function numeralCentreIn(group, host) {
-    const num = group.querySelector('[data-kind="ayah-number"]');
+    const num = group.querySelector('[data-kind="ayah_number"]');
     if (!num || !host || !num.getScreenCTM || !host.getScreenCTM) return null;
     const b = num.getBBox();
     if (!(b.width > 0 && b.height > 0)) return null;
@@ -2536,9 +2982,11 @@
    * design's OWN number-centre lands on the printed numeral, and scaled from the
    * box the ring occupied.
    *
-   * DECORATIVE ROSETTES ARE LEFT ALONE. Pages 1-2 carry 12 `g.ayah-marker`
-   * groups with no `data-aid` — the frame of the opening spread, closing no ayah.
-   * Pass `decorative: true` to include them.
+   * Only `g.ayah-mark[data-ayah-key]` groups are touched. Since 2026-09-04 that is
+   * every marker; page files built before it carried 12 id-less groups on pages
+   * 1-2 ("decorative rosettes" — in fact the artwork's doubled rings), and
+   * `decorative: true` includes those. On current pages the doubled ring sits
+   * INSIDE the marker group as `[data-duplicate]` and is hidden with the ring.
    *
    * @param page     a MushafPage
    * @param outline  what `set.outline(id)` resolved to
@@ -2547,21 +2995,22 @@
    * @param colours  {part: colour} — sets upstream's --<part> variables on the page
    * @returns {count, remove()} — remove() restores the printed rings exactly
    */
-  function setAyahMarker(page, outline, {
+  function setAyahMark(page, outline, {
     target = 'page', size = 1, colours = null,
     decorative = false, anchorOnNumber = true
   } = {}) {
     if (!outline || !Array.isArray(outline.groups))
-      throw new TypeError('setAyahMarker needs an outline from set.outline(id)');
+      throw new TypeError('setAyahMark needs an outline from set.outline(id)');
 
-    const groups = markerGroups(page, target, decorative);
+    const groups = markGroups(page, target, decorative);
     const undo = [];
+    let swapped = 0;
 
     for (const g of groups) {
       const ring = currentRing(g);
       if (!ring) continue;
 
-      const box = measured(page.el, () => bboxOf(ring));
+      const box = whileRendered(page.el, () => bboxOf(ring));
       if (!(box.w > 0 && box.h > 0)) continue;
       if (!ORIGINALS.has(g)) ORIGINALS.set(g, { ring, parent: ring.parentNode, next: ring.nextSibling });
 
@@ -2577,19 +3026,30 @@
       // box centre on the join, and box-centring would hang the disc above the
       // number instead of around it.
       const anchor = anchorOnNumber
-        ? measured(page.el, () => numeralCentreIn(g, ring.parentNode))
+        ? whileRendered(page.el, () => numeralCentreIn(g, ring.parentNode))
         : null;
 
       const swap = buildSwap(outline, box, size, anchor);
       const parent = ring.parentNode, next = ring.nextSibling;
       ring.replaceWith(swap);
       undo.push(() => { swap.remove(); parent.insertBefore(ring, next); });
+      swapped++;
+      // pages 1-2: the artwork's second copy of the ring (FORMAT §9.2) would
+      // show through the replacement — hide it with the ring it duplicates.
+      // The presentation attribute, not el.style: once Chrome's inline-style
+      // object has been touched, removing the attribute still serialises an
+      // empty style="", and remove() must give the group back byte for byte.
+      for (const c of g.querySelectorAll('[data-kind="ayah_mark_ornament"][data-duplicate]')) {
+        const prev = c.getAttribute('display');
+        c.setAttribute('display', 'none');
+        undo.push(() => prev == null ? c.removeAttribute('display') : c.setAttribute('display', prev));
+      }
     }
 
-    const paint = colours ? colourAyahMarkers(page, colours) : null;
+    const paint = colours ? colourAyahMarks(page, colours) : null;
 
     return {
-      count: undo.length,
+      count: swapped,
       marker: outline.id,
       remove() {
         undo.reverse().forEach(f => f());
@@ -2600,12 +3060,12 @@
   }
 
   /** Put every printed ring back, exactly as it was drawn. */
-  function resetAyahMarkers(page, { decorative = true } = {}) {
+  function resetAyahMarks(page, { decorative = true } = {}) {
     let n = 0;
-    for (const g of markerGroups(page, 'page', decorative)) {
+    for (const g of markGroups(page, 'page', decorative)) {
       const rec = ORIGINALS.get(g);
       if (!rec) continue;
-      const swap = g.querySelector('g.ayah-marker-swap');
+      const swap = g.querySelector('g.ayah-mark-swap');
       if (!swap) continue;
       swap.replaceWith(rec.ring);
       n++;
@@ -2614,8 +3074,8 @@
   }
 
   /** Is this page showing a swapped marker? */
-  function hasSwappedMarkers(page) {
-    return !!page.el.querySelector('g.ayah-marker-swap');
+  function hasSwappedMarks(page) {
+    return !!page.el.querySelector('g.ayah-mark-swap');
   }
 
   /**
@@ -2626,7 +3086,7 @@
    * they reach every medallion at once. A stylesheet setting them on any ancestor
    * does exactly the same thing with no JavaScript.
    */
-  function colourAyahMarkers(page, colours = {}) {
+  function colourAyahMarks(page, colours = {}) {
     const el = page.el, prev = [];
     for (const part in colours) {
       const name = '--' + part;
@@ -2639,19 +3099,19 @@
 
   /* ------------------------------------------------------------- internals */
 
-  function markerGroups(page, target, decorative) {
-    const sel = decorative ? 'g.ayah-marker' : 'g.ayah-marker[data-aid]';
+  function markGroups(page, target, decorative) {
+    const sel = decorative ? 'g.ayah-mark' : 'g.ayah-mark[data-ayah-key]';
     if (target == null || target === 'page' || target === '*')
       return [...page.el.querySelectorAll(sel)];
     const keys = new Set((Array.isArray(target) ? target : [target]).map(
-      t => typeof t === 'string' ? t : (t && t.aid) || null).filter(Boolean));
-    return [...page.el.querySelectorAll(sel)].filter(g => keys.has(g.dataset.aid));
+      t => typeof t === 'string' ? t : (t && t.ayahKey) || null).filter(Boolean));
+    return [...page.el.querySelectorAll(sel)].filter(g => keys.has(g.dataset.ayahKey));
   }
 
   /* The ring, or the group that stands in its place. */
   function currentRing(g) {
-    return g.querySelector('[data-kind="ayah-marker-ornament"]') ||
-           g.querySelector('g.ayah-marker-swap');
+    return g.querySelector('[data-kind="ayah_mark_ornament"]:not([data-duplicate])') ||
+           g.querySelector('g.ayah-mark-swap');
   }
 
   function bboxOf(el) {
@@ -2676,9 +3136,9 @@
 
   function buildSwap(outline, box, size, anchor = null) {
     const g = document.createElementNS(NS, 'g');
-    g.setAttribute('class', 'ayah-marker-swap');
-    g.setAttribute('data-marker', outline.id || '');
-    g.setAttribute('data-kind', 'ayah-marker-ornament');
+    g.setAttribute('class', 'ayah-mark-swap');
+    g.setAttribute('data-mark', outline.id || '');
+    g.setAttribute('data-kind', 'ayah_mark_ornament');
 
     // Scale comes from the ring's box either way — the replacement should read
     // at the size the printed medallion did. Only the POSITION differs: with an
@@ -2697,6 +3157,583 @@
     for (const src of outline.groups) g.appendChild(document.importNode(src, true));
     return g;
   }
+
+  /* ===== ornaments.mjs ===== */
+  /* ornaments.mjs — another printed mushaf's furniture on this print.
+   *
+   * A printed mushaf has three decorative parts around its text: the medallion
+   * that closes an ayah, the banner behind a surah's name, and the border around
+   * the page. In these files each of them is a named group —
+   *
+   *   <g class="ayah-mark" data-ayah-key="114:6">   the medallion
+   *   <g class="surah-name" data-sid="112">          the printed surah name
+   *   the page's own viewBox                          the text block
+   *
+   * — so each can be found, MEASURED, and dressed in the corresponding ornament
+   * of a different mushaf entirely, while every glyph of this print stays exactly
+   * where the King Fahd Complex put it.
+   *
+   * ─── nothing is redistributed ───────────────────────────────────────────────
+   *
+   * No ornament ships with this library. `loadOrnamentSet()` takes a base URL and
+   * fetches `catalog.json` and each asset at runtime. The reference set is
+   *
+   *   https://github.com/quran-ws/quran-assets
+   *
+   * whose assets are traced from scans of eight printed mushafs and are
+   * `CC-BY-NC-SA-4.0`, status `provisional`, `redistributable: false` while
+   * written permission is sought from the publishers. Every record names its
+   * source mushaf, archive.org item and PDF page; `set.licence(style)` hands the
+   * terms straight through so a caller can honour them. This library states no
+   * licence terms and grants none; it is the mechanism, not the material.
+   *
+   * ─── the rule the whole module is built on ──────────────────────────────────
+   *
+   * NOTHING IS PLACED AT A FIXED OFFSET. The medallion is sized from the printed
+   * ring's box, the banner from the surah name's box, the border from the page's
+   * own viewBox. That is why the same code lands correctly on all 604 pages of a
+   * print these ornaments were never drawn for, and on pages 1-2 whose viewBox
+   * and page matrix are different again. Every measurement goes through
+   * `boxInView()`, which composes the screen CTMs: the page frame is
+   * `matrix(1.3333 0 0 -1.3333 …)` and a ring sits under a further
+   * `scale(0.011 -0.011)`, so two raw `getBBox()` results are neither in the same
+   * space nor the same way up.
+   *
+   * Every ornament goes into ONE `<g class="mushaf-ornaments">` at the FRONT of
+   * the root, so it renders behind the print — which is the whole trick with the
+   * ayah numbers. They are this print's own ink and they simply stay on top of
+   * whatever replaced the ring around them. This module never draws a number.
+   *
+   * ─── three things that are not obvious ──────────────────────────────────────
+   *
+   * 1. COLOUR IS AN ATTRIBUTE HERE, NOT A STYLESHEET. Everywhere else in this
+   *    library and on the demo page, a CSS rule beating a presentation attribute
+   *    is the answer. Not here: these designs are symmetric, they draw one
+   *    quadrant and mirror it with `<use>`, and a `<use>` instance is a shadow
+   *    copy that a selector does not reach. A rule recolours the original in
+   *    `<defs>` and leaves the copies on screen exactly as printed — which looks
+   *    like the colour control doing nothing at all. `colourOrnaments()` paints
+   *    the original's `fill` (or `stroke`, for the `line` part) and every
+   *    instance inherits it.
+   *
+   * 2. LINE ART COSTS NO SECOND FILE. Every colour asset already carries its
+   *    constant-width strokes as `<g data-part="line">`, path for path what the
+   *    published `line.svg` holds. `lineArt: true` drops the fill parts and keeps
+   *    that group — which also gives the TILED border line art, where fetching
+   *    `line.svg` would not have, since `slices/` publishes one variant only.
+   *
+   * 3. A BORDER SLICE CARRIES a sliver of the text-area shape its crop cut
+   *    through. Whole, those slivers are the interior; tiled, they are four stubs
+   *    in the corners — invisible while the slot is transparent, four coloured
+   *    bars the moment anyone fills it. An assembled border keeps no `slot`.
+   */
+
+  /* our name for each concept -> the catalogue's type. DESIGN §0: the medallion
+     is an "ayah mark" everywhere, a surah's printed title is its "banner"
+     (page.surahs().hasBanner), and the frame around the text is the "border". */
+  const ORNAMENT_TYPES = Object.freeze({
+    ayahMark: 'ayah-markers',
+    surahBanner: 'surah-headers',
+    pageBorder: 'page-frames'
+  });
+
+  /* one OrnamentSet per base URL, so two consumers share the fetches */
+  const ORNAMENT_SETS = new Map();
+
+  /* page element -> the live handle, for resetOrnaments()/hasOrnaments() */
+  const DRESSED = new WeakMap();
+
+  /* ------------------------------------------------------------------ fetch */
+
+  /**
+   * Load an ornament set's catalogue. Fetches `catalog.json` once; the assets
+   * themselves are fetched lazily, per style, on first use.
+   *
+   *   const set = await loadOrnamentSet('https://example.org/quran-assets/');
+   *   set.styles()                 // ['douri', 'hafs-adi', …] — the mushafs
+   *   await set.ornaments('qalon') // {ayahMark, surahBanner, pageBorder, licence}
+   *
+   * Rejects with a message naming the URL if the catalogue cannot be read — a
+   * consumer that may be offline should catch it and say so, not show an empty
+   * pane.
+   *
+   * @param baseUrl  directory holding catalog.json and assets/
+   * @param fetch    an override, for tests or for a caller with its own client
+   * @param cache    false to bypass the per-URL cache (a retry after a failure)
+   */
+  function loadOrnamentSet(baseUrl, { fetch: f = null, cache = true } = {}) {
+    const base = String(baseUrl || '').replace(/\/?$/, '/');
+    if (cache && ORNAMENT_SETS.has(base)) return ORNAMENT_SETS.get(base);
+
+    const fetcher = f || ((...a) => globalThis.fetch(...a));
+
+    const p = (async () => {
+      let res;
+      const url = base + 'catalog.json';
+      try { res = await fetcher(url); }
+      catch (e) { throw new Error(`could not reach ${url}: ${e.message}`); }
+      if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+      const catalog = await res.json();
+      return new OrnamentSet(base, catalog.assets || [], fetcher);
+    })();
+
+    if (cache) {
+      ORNAMENT_SETS.set(base, p);
+      p.catch(() => ORNAMENT_SETS.delete(base));   // a failed load must not be cached
+    }
+    return p;
+  }
+
+  class OrnamentSet {
+    constructor(base, assets, fetcher) {
+      this.baseUrl = base;
+      this._assets = assets;
+      this._fetch = fetcher;
+      this._styles = new Map();
+    }
+
+    /** The mushafs this set holds ornaments for — what a picker wants to show. */
+    styles() { return [...new Set(this._assets.map(a => a.style))].sort(); }
+
+    /** Every catalogue record, untouched. */
+    list() { return this._assets.map(a => ({ ...a })); }
+
+    /**
+     * One record, by OUR name for the concept: 'ayahMark', 'surahBanner' or
+     * 'pageBorder'. The catalogue's own type strings work too, so a caller
+     * reading the catalogue directly is not forced to translate.
+     */
+    record(type, style) {
+      const t = ORNAMENT_TYPES[type] || type;
+      return this._assets.find(a => a.type === t && a.style === style) || null;
+    }
+
+    has(style) { return this._assets.some(a => a.style === style); }
+
+    /**
+     * The terms this style is published under, verbatim from the catalogue, or
+     * null. Carried through WHOLE and unpicked: read `id`, `status` and
+     * `redistributable`, and pass the rest on. Check it before you ship anything.
+     */
+    licence(style) {
+      const rec = this._assets.find(a => a.style === style && a.license);
+      return rec ? { ...rec.license } : null;
+    }
+
+    /**
+     * Everything one mushaf's ornaments need, fetched and parsed on first ask,
+     * then cached. A style that publishes only some of the three gets only
+     * those; `dressPage` draws what it is given and reports what was missing.
+     */
+    ornaments(style) {
+      if (this._styles.has(style)) return this._styles.get(style);
+      if (!this.has(style))
+        return Promise.reject(new Error(`no "${style}" in ${this.baseUrl}`));
+
+      const p = (async () => {
+        const out = { style, baseUrl: this.baseUrl, riwayah: null,
+                      licence: this.licence(style), palette: [], parts: [] };
+        for (const key in ORNAMENT_TYPES) {
+          const rec = this.record(key, style);
+          if (!rec || !rec.variants || !rec.variants.color) continue;
+          out.riwayah = out.riwayah || rec.riwayah || null;
+          const asset = readOrnament(await this._text(rec.variants.color), rec);
+          asset.record = rec;
+          out[key] = asset;
+          for (const p2 of rec.palette || [])
+            if (!out.palette.some(q => q.name === p2.name)) out.palette.push({ ...p2 });
+          /* A BORDER IS NOT ONE FIXED SHAPE. Where it tiles, the corner and the
+             two repeat units are published separately so the corner can keep its
+             shape at any page aspect; where it does not, there are no slices and
+             the whole drawing has to be scaled, which `dressPage` reports. */
+          if (key === 'pageBorder' && rec.slices && rec.slices.files) {
+            asset.slices = { corner: rec.slices.corner, repeat: rec.slices.repeat,
+                             cornerMode: rec.slices.corner_mode, art: {} };
+            for (const name in rec.slices.files)
+              asset.slices.art[name] = readOrnament(await this._text(rec.slices.files[name]), rec);
+          }
+        }
+        out.parts = out.palette.map(p2 => p2.name);
+        if (!out.ayahMark && !out.surahBanner && !out.pageBorder)
+          throw new Error(`"${style}" in ${this.baseUrl} publishes no colour variant`);
+        return out;
+      })();
+
+      this._styles.set(style, p);
+      p.catch(() => this._styles.delete(style));
+      return p;
+    }
+
+    async _text(path) {
+      const url = this.baseUrl + path;
+      let res;
+      try { res = await this._fetch(url); }
+      catch (e) { throw new Error(`could not reach ${url}: ${e.message}`); }
+      if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+      return res.text();
+    }
+  }
+
+  /* ------------------------------------------------------ reading an asset */
+
+  let ornSeq = 0;
+
+  /**
+   * Read one ornament file.
+   *
+   * The nodes are taken VERBATIM — the `<g data-part>` layering, the `fill-rule`
+   * and the `<use>` mirrors are upstream's answer, not ours. Two things happen on
+   * the way in and nothing else:
+   *
+   *   * `<metadata>` is dropped. It is a JSON provenance blob repeated in the
+   *     catalogue, and it would be cloned once per medallion on the page.
+   *   * IDS ARE RENAMED. They are FILE-local — every marker defines `<g id="q">`
+   *     and mirrors it with `<use href="#q">` — so two assets in one document is
+   *     a duplicate id, and every `<use>` then silently draws the FIRST one. That
+   *     is one mirrored half drawn twice on the same side, with no error.
+   *
+   * `slot` is the transparent window the design leaves for the surah name, the
+   * text area or the ayah number, in the asset's own units, or null.
+   */
+  function readOrnament(svgText, rec = {}) {
+    const doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
+    if (doc.querySelector('parsererror'))
+      throw new Error(`${(rec && rec.id) || 'ornament'}: not parseable SVG`);
+    const root = doc.documentElement;
+    for (const m of [...root.querySelectorAll('metadata')]) m.remove();
+
+    const tag = '-orn' + (++ornSeq).toString(36);
+    for (const n of [...root.querySelectorAll('[id]')]) {
+      const old = n.id;
+      for (const u of [...root.querySelectorAll('use')]) {
+        const href = u.getAttribute('href') || u.getAttribute('xlink:href');
+        if (href === '#' + old) u.setAttribute('href', '#' + old + tag);
+      }
+      n.id = old + tag;
+    }
+
+    const vb = String(root.getAttribute('viewBox') || '0 0 100 100').trim().split(/\s+/).map(Number);
+    const s = String(root.getAttribute('data-slot') || '').trim().split(/\s+/).map(Number);
+    return {
+      id: (rec && rec.id) || null,
+      viewBox: root.getAttribute('viewBox'),
+      vb,
+      slot: s.length === 4 && s.every(n => isFinite(n))
+            ? { x: s[0], y: s[1], w: s[2], h: s[3] } : null,
+      /* the parsed children, cloned per placement; never mutated */
+      nodes: [...root.childNodes],
+      parts: [...new Set([...root.querySelectorAll('[data-part]')]
+                         .map(g => g.getAttribute('data-part')))]
+    };
+  }
+
+  /* --------------------------------------------------------------- the swap */
+
+  /**
+   * Dress `page` in `ornaments`, and hand back a handle that undoes exactly it.
+   *
+   * The parallel to `setAyahMark()` is deliberate: same contract, three parts
+   * instead of one. `remove()` puts every printed ring back, takes the layer out
+   * and restores the viewBox the border grew.
+   *
+   * @param page         a MushafPage
+   * @param ornaments    what `set.ornaments(style)` resolved to
+   * @param ayahMark     draw the medallions (default true)
+   * @param surahBanner  draw the banner behind each printed surah name
+   * @param pageBorder   draw the border, and grow the page to fit it
+   * @param gap          breathing space between the text and the border, in page units
+   * @param size         factor on each medallion's fitted size; 1 matches the ring's box
+   * @param lineArt      keep the constant-width strokes only, and drop the fills
+   * @param colours      {part: colour} — painted on the ornaments, not the print
+   * @returns {ayahMarks, surahBanners, border, repeats, stretched, missing, el, remove()}
+   */
+  function dressPage(page, ornaments, {
+    ayahMark = true, surahBanner = true, pageBorder = true,
+    gap = 5, size = 1, lineArt = false, colours = null
+  } = {}) {
+    if (!ornaments || typeof ornaments !== 'object')
+      throw new TypeError('dressPage needs an ornament set from set.ornaments(style)');
+
+    const svg = page.el;
+    const undo = [];
+    const missing = [];
+    const layer = ornEl('g', { class: 'mushaf-ornaments', 'data-style': ornaments.style || '' });
+
+    /* AT THE FRONT: everything here renders behind the print, so this print's
+       own ayah numerals stay on top of the ornaments that replaced their rings. */
+    svg.insertBefore(layer, svg.firstChild);
+    undo.push(() => layer.remove());
+
+    const out = { ayahMarks: 0, surahBanners: 0, border: false, repeats: 0,
+                  stretched: false, missing, el: layer,
+                  style: ornaments.style || null, licence: ornaments.licence || null };
+
+    whileRendered(svg, () => {
+      if (pageBorder) {
+        if (ornaments.pageBorder && ornaments.pageBorder.slot)
+          ornBorder(page, layer, ornaments.pageBorder, gap, out, undo);
+        else missing.push('pageBorder');
+      }
+      if (surahBanner) {
+        if (ornaments.surahBanner && ornaments.surahBanner.slot)
+          ornBanners(page, layer, ornaments.surahBanner, out);
+        else missing.push('surahBanner');
+      }
+      if (ayahMark) {
+        if (ornaments.ayahMark) ornAyahMarks(page, layer, ornaments.ayahMark, size, out, undo);
+        else missing.push('ayahMark');
+      }
+    });
+
+    /* LINE ART is the same drawing with the fills taken away — see the head of
+       this file. One ink left means one colour to choose. */
+    if (lineArt) {
+      for (const g of [...layer.querySelectorAll('[data-part]')])
+        if (g.getAttribute('data-part') !== 'line') g.remove();
+    }
+
+    const paint = colours ? colourOrnaments(page, colours) : null;
+
+    const handle = {
+      ...out,
+      lineArt,
+      remove() {
+        if (paint) paint.remove();
+        undo.reverse().forEach(f => f());
+        undo.length = 0;
+        if (DRESSED.get(svg) === handle) DRESSED.delete(svg);
+      }
+    };
+    DRESSED.set(svg, handle);
+    return handle;
+  }
+
+  /** Take the ornaments off, exactly restoring the page. */
+  function resetOrnaments(page) {
+    const h = DRESSED.get(page.el);
+    if (!h) return { count: 0 };
+    h.remove();
+    return { count: 1 };
+  }
+
+  /** Is this page wearing ornaments? */
+  function hasOrnaments(page) {
+    return !!page.el.querySelector('g.mushaf-ornaments');
+  }
+
+  /**
+   * Recolour what is already on the page, without rebuilding it.
+   *
+   * `line` is a stroke; every other part is a fill. This sets the ATTRIBUTE and
+   * not a custom property or a CSS rule, because these designs mirror themselves
+   * with `<use>` and a selector does not reach a shadow instance — see the head
+   * of this file. Painting the original is what makes every copy follow.
+   *
+   * A part the chosen design does not draw is simply not there, and painting it
+   * is a no-op rather than an error: `ornaments.parts` says what a picker should
+   * offer.
+   */
+  function colourOrnaments(page, colours = {}) {
+    const layer = page.el.querySelector('g.mushaf-ornaments');
+    const prev = [];
+    if (!layer) return { count: 0, remove() {} };
+    let n = 0;
+    for (const part in colours) {
+      const attr = part === 'line' ? 'stroke' : 'fill';
+      for (const g of layer.querySelectorAll(`[data-part="${part}"]`)) {
+        prev.push([g, attr, g.getAttribute(attr)]);
+        if (colours[part] == null) g.removeAttribute(attr);
+        else g.setAttribute(attr, String(colours[part]));
+        n++;
+      }
+    }
+    return {
+      count: n,
+      remove() {
+        for (const [g, attr, was] of prev)
+          was == null ? g.removeAttribute(attr) : g.setAttribute(attr, was);
+      }
+    };
+  }
+
+  /* ------------------------------------------------------------- internals */
+
+  function ornEl(name, attrs) {
+    const e = document.createElementNS(SVGNS, name);
+    for (const k in attrs) if (attrs[k] != null) e.setAttribute(k, String(attrs[k]));
+    return e;
+  }
+
+  /**
+   * An asset placed as a NESTED <svg>: it keeps its own viewBox and coordinate
+   * system, and all it is given is a box on the page. No transform arithmetic to
+   * get wrong, and no chance of inheriting the page frame's y-flip by accident.
+   */
+  function ornPlace(asset, x, y, w, h, fit) {
+    const box = ornEl('svg', { viewBox: asset.vb.join(' '), x, y, width: w, height: h,
+                               preserveAspectRatio: fit || 'xMidYMid meet' });
+    for (const n of asset.nodes) box.appendChild(document.importNode(n, true));
+    return box;
+  }
+
+  /**
+   * The border, at this page's aspect.
+   *
+   * A border publishes its TEXT AREA as `data-slot`. Map the page's text block
+   * onto that slot and the band thickness follows at the source mushaf's own
+   * proportions — one uniform scale, never a stretch to the page box, which is
+   * what makes side borders fatter than top ones.
+   *
+   * THE BORDER IS DRAWN AROUND THE TEXT, so the page grows by the band it added.
+   * Nothing is scaled and no word moves.
+   */
+  function ornBorder(page, layer, border, gap, out, undo) {
+    const vb = page.viewBox, slot = border.slot;
+    const unit = (vb.w + 2 * gap) / slot.w;            // page units per border unit
+    const boxX = vb.x - gap - slot.x * unit;
+    const boxY = vb.y - gap - slot.y * unit;
+    const unitW = border.vb[2];                        // border units across
+    const unitH = (vb.h + 2 * gap) / unit + 2 * slot.y;// and down — this page's aspect
+    const boxW = unitW * unit, boxH = unitH * unit;
+
+    if (border.slices && border.slices.art && border.slices.art.corner) {
+      const S = border.slices;
+      const cw = S.corner.w, ch = S.corner.h, turn = S.cornerMode === 'rotate';
+      const inner = ornEl('svg', {
+        viewBox: `0 0 ${ornRound(unitW)} ${ornRound(unitH)}`,
+        x: boxX, y: boxY, width: boxW, height: boxH, preserveAspectRatio: 'none' });
+      const defs = ornEl('defs');
+      for (const name in S.art) {
+        const g = ornEl('g', { id: `mushaf-slice-${name}-${++ornSeq}` });
+        for (const n of S.art[name].nodes) g.appendChild(document.importNode(n, true));
+        /* the slot slivers a crop cut through — see the head of this file */
+        for (const s of [...g.querySelectorAll('[data-part="slot"]')]) s.remove();
+        defs.appendChild(g);
+        S.art[name]._useId = g.id;
+      }
+      inner.appendChild(defs);
+      const put = (name, t) =>
+        inner.appendChild(ornEl('use', { href: '#' + S.art[name]._useId, transform: t }));
+
+      put('corner', 'translate(0 0)');
+      put('corner', turn ? `matrix(-1 0 0 -1 ${ornRound(unitW)} ${ornRound(ch)})`
+                         : `translate(${ornRound(unitW)} 0) scale(-1 1)`);
+      put('corner', turn ? `matrix(-1 0 0 -1 ${ornRound(cw)} ${ornRound(unitH)})`
+                         : `translate(0 ${ornRound(unitH)}) scale(1 -1)`);
+      put('corner', turn ? `translate(${ornRound(unitW - cw)} ${ornRound(unitH - ch)})`
+                         : `matrix(-1 0 0 -1 ${ornRound(unitW)} ${ornRound(unitH)})`);
+
+      /* A WHOLE NUMBER OF REPEATS, each nudged to fit exactly. A motif cut off
+         half-drawn at the end of a run is the thing the eye catches. */
+      const run = (total, u) => { const n = Math.max(1, Math.round(total / u)); return { n, step: total / n }; };
+      let repeats = 4;
+      if (S.art['edge-h']) {
+        const across = run(unitW - 2 * cw, S.repeat.h);
+        for (let i = 0; i < across.n; i++) {
+          const x = cw + i * across.step, k = across.step / S.repeat.h;
+          put('edge-h', `translate(${ornRound(x)} 0) scale(${ornRound(k, 6)} 1)`);
+          put('edge-h', `translate(${ornRound(x)} ${ornRound(unitH)}) scale(${ornRound(k, 6)} -1)`);
+        }
+        repeats += across.n * 2;
+      }
+      if (S.art['edge-v']) {
+        const down = run(unitH - 2 * ch, S.repeat.v);
+        for (let i = 0; i < down.n; i++) {
+          const y = ch + i * down.step, k = down.step / S.repeat.v;
+          put('edge-v', `translate(0 ${ornRound(y)}) scale(1 ${ornRound(k, 6)})`);
+          put('edge-v', `translate(${ornRound(unitW)} ${ornRound(y)}) scale(-1 ${ornRound(k, 6)})`);
+        }
+        repeats += down.n * 2;
+      }
+      layer.appendChild(inner);
+      out.repeats = repeats;
+    } else {
+      /* this border does not tile: there is nothing to do but scale it whole,
+         and a caller that cares should say so rather than pretend */
+      layer.appendChild(ornPlace(border, boxX, boxY, boxW, boxH, 'none'));
+      out.stretched = true;
+    }
+
+    const svg = page.el, was = svg.getAttribute('viewBox');
+    svg.setAttribute('viewBox',
+      [boxX, boxY, boxW, boxH].map(n => ornRound(n)).join(' '));
+    undo.push(() => was == null ? svg.removeAttribute('viewBox') : svg.setAttribute('viewBox', was));
+    out.border = true;
+  }
+
+  /**
+   * A banner behind each printed surah name.
+   *
+   * `g.surah-name` exists only on a surah's FIRST page (FORMAT §6.7), so most
+   * pages get none and that is not a failure. The banner spans the text column
+   * and the printed name sits in the design's own `data-slot` — not in the middle
+   * of the drawing, which is a different point on every design.
+   *
+   * The column is the union of the page's line boxes rather than any one id:
+   * `page.clone()` namespaces ids, and a library that asks for `#content` breaks
+   * on the copy it handed out itself.
+   */
+  function ornBanners(page, layer, banner, out) {
+    const svg = page.el;
+    const names = [...svg.querySelectorAll('g.surah-name')];
+    if (!names.length) return;
+
+    const column = ornUnion(page.lines().map(l => boxInView(svg, l.el)));
+    if (!column) return;
+    const slot = banner.slot, vbw = banner.vb[2];
+    const k = column.w / vbw;
+    for (const name of names) {
+      const b = boxInView(svg, name);
+      layer.appendChild(ornPlace(banner, column.x,
+                                 b.y + b.h / 2 - (slot.y + slot.h / 2) * k,
+                                 vbw * k, 100 * k, 'none'));
+      out.surahBanners++;
+    }
+  }
+
+  /**
+   * The medallions.
+   *
+   * The printed ring is HIDDEN, not removed, and the numeral is never touched.
+   * Measure the ring BEFORE hiding it — `display:none` has no box.
+   *
+   * `display` as a presentation attribute rather than `el.style`: once Chrome's
+   * inline-style object has been touched, removing the attribute still serialises
+   * an empty `style=""`, and `remove()` must give the group back byte for byte.
+   * This is the same lesson `setAyahMark()` learned about the duplicate rings.
+   */
+  function ornAyahMarks(page, layer, mark, size, out, undo) {
+    const svg = page.el;
+    const hidden = [];
+    for (const m of page.ayahMarks()) {
+      if (!m.ring) continue;
+      const b = boxInView(svg, m.ring);
+      if (!(b.w > 0 && b.h > 0)) continue;
+      for (const r of [m.ring, ...m.ringCopies]) {
+        const was = r.getAttribute('display');
+        r.setAttribute('display', 'none');
+        hidden.push([r, was]);
+      }
+      /* height matches the printed ring; width follows the design's own aspect */
+      const h = b.h * size, w = h * mark.vb[2] / 100;
+      layer.appendChild(ornPlace(mark, b.x + b.w / 2 - w / 2, b.y + (b.h - h) / 2, w, h));
+      out.ayahMarks++;
+    }
+    undo.push(() => {
+      for (const [r, was] of hidden)
+        was == null ? r.removeAttribute('display') : r.setAttribute('display', was);
+    });
+  }
+
+  function ornUnion(boxes) {
+    const bs = boxes.filter(b => b && b.w > 0 && b.h > 0);
+    if (!bs.length) return null;
+    const x0 = Math.min(...bs.map(b => b.x)), y0 = Math.min(...bs.map(b => b.y));
+    const x1 = Math.max(...bs.map(b => b.x + b.w)), y1 = Math.max(...bs.map(b => b.y + b.h));
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
+
+  const ornRound = (v, d = 4) => Number(Number(v).toFixed(d));
 
   /* ===== recite.mjs ===== */
   /* mushaf.js — follow a recitation, word by word.
@@ -2726,8 +3763,8 @@
 
   /**
    * @param reciter   quran.com recitation id (9 = Minshawi, murattal)
-   * @param timings   skip the network entirely: {aid: [url, [[startMs, endMs]…]]}
-   * @param onWord    ({aid, index, count, file, files, whole}) on every change
+   * @param timings   skip the network entirely: {ayahKey: [url, [[startMs, endMs]…]]}
+   * @param onWord    ({ayahKey, index, count, file, files, whole}) on every change
    * @param onEnd     the last ayah finished
    * @param onError   the audio element failed; the handle is dead after this
    * @param paint     false leaves the ink alone and reports position only
@@ -2754,13 +3791,13 @@
     }
 
     const ayahs = [], mismatches = [];
-    for (const aid of page.ayahKeys()) {
-      if (!raw[aid]) continue;
-      const ayah = page.ayah(aid);
-      const times = raw[aid][1];
+    for (const ayahKey of page.ayahKeys()) {
+      if (!raw[ayahKey]) continue;
+      const ayah = page.ayah(ayahKey);
+      const times = raw[ayahKey][1];
       const perWord = ayah.words().length === times.length;
-      if (!perWord) mismatches.push({ aid, ours: ayah.words().length, theirs: times.length });
-      ayahs.push({ aid, ayah, url: raw[aid][0], times, perWord });
+      if (!perWord) mismatches.push({ ayahKey, ours: ayah.words().length, theirs: times.length });
+      ayahs.push({ ayahKey, ayah, url: raw[ayahKey][0], times, perWord });
     }
     if (!ayahs.length) throw new Error('no timings cover page ' + n);
 
@@ -2794,7 +3831,7 @@
       if (i === word) return;
       word = i;
       show(a, i);
-      if (onWord) onWord({ aid: a.aid, index: i, count: a.times.length,
+      if (onWord) onWord({ ayahKey: a.ayahKey, index: i, count: a.times.length,
                            file, files: ayahs.length, whole: !a.perWord });
     }
 
@@ -2830,7 +3867,7 @@
   }
 
 
-  var api = { SVGNS: SVGNS, XHTMLNS: XHTMLNS, TEXT_FORMS: TEXT_FORMS, MARK_REGISTRY: MARK_REGISTRY, markNames: markNames, familyOf: familyOf, categoryOf: categoryOf, stripArabicMarks: stripArabicMarks, foldArabic: foldArabic, normalizeQuery: normalizeQuery, looseKey: looseKey, measured: measured, Word: Word, Ayah: Ayah, Line: Line, boxInView: boxInView, MushafPage: MushafPage, createLoader: createLoader, version: version, setLineGap: setLineGap, gapToFill: gapToFill, wastedFraction: wastedFraction, fitToViewport: fitToViewport, acquireHitLayer: acquireHitLayer, hasHitLayer: hasHitLayer, onWordHover: onWordHover, onWordClick: onWordClick, wordTooltip: wordTooltip, wordAt: wordAt, attachSelection: attachSelection, mask: mask, maskFrom: maskFrom, reveal: reveal, annotate: annotate, scrollIntoView: scrollIntoView, toCanvas: toCanvas, toPngDataUrl: toPngDataUrl, toPngBlob: toPngBlob, toSvgDataUrl: toSvgDataUrl, MushafAtlas: MushafAtlas, loadAtlas: loadAtlas, atlasFrom: atlasFrom, loadMarkerSet: loadMarkerSet, readOutline: readOutline, numberCentre: numberCentre, setAyahMarker: setAyahMarker, resetAyahMarkers: resetAyahMarkers, hasSwappedMarkers: hasSwappedMarkers, colourAyahMarkers: colourAyahMarkers, fitTransform: fitTransform, followRecitation: followRecitation };
+  var api = { SVGNS: SVGNS, XHTMLNS: XHTMLNS, TEXT_FORMS: TEXT_FORMS, datasetKey: datasetKey, MARK_REGISTRY: MARK_REGISTRY, markNames: markNames, familyOf: familyOf, categoryOf: categoryOf, stripArabicMarks: stripArabicMarks, foldArabic: foldArabic, normalizeQuery: normalizeQuery, loosenQuery: loosenQuery, whileRendered: whileRendered, Word: Word, Letter: Letter, Ayah: Ayah, Line: Line, boxInView: boxInView, MushafPage: MushafPage, letterResult: letterResult, createLoader: createLoader, resolveRelease: resolveRelease, version: version, setLineGap: setLineGap, gapToFill: gapToFill, wastedFraction: wastedFraction, fitToViewport: fitToViewport, acquireHitLayer: acquireHitLayer, hasHitLayer: hasHitLayer, onWordHover: onWordHover, onWordClick: onWordClick, wordTooltip: wordTooltip, wordAt: wordAt, attachSelection: attachSelection, mask: mask, maskFrom: maskFrom, reveal: reveal, annotate: annotate, scrollIntoView: scrollIntoView, toCanvas: toCanvas, toPngDataUrl: toPngDataUrl, toPngBlob: toPngBlob, toSvgDataUrl: toSvgDataUrl, MushafAtlas: MushafAtlas, loadAtlas: loadAtlas, atlasFrom: atlasFrom, loadMarkSet: loadMarkSet, readOutline: readOutline, numberCentre: numberCentre, setAyahMark: setAyahMark, resetAyahMarks: resetAyahMarks, hasSwappedMarks: hasSwappedMarks, colourAyahMarks: colourAyahMarks, fitTransform: fitTransform, ORNAMENT_TYPES: ORNAMENT_TYPES, loadOrnamentSet: loadOrnamentSet, readOrnament: readOrnament, dressPage: dressPage, resetOrnaments: resetOrnaments, hasOrnaments: hasOrnaments, colourOrnaments: colourOrnaments, followRecitation: followRecitation };
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.Mushaf = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
