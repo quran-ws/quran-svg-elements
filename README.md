@@ -83,4 +83,15 @@ The CDN mirrors the GitHub release, which remains the canonical artifact.
 | `docs/` | the process, the shape labels, and how to work on this repository |
 | `LICENSES/` | per-file licence texts |
 
+### Which code builds a release
+
+Releases from v2.0.0 on are built by `tools/build_release.sh` on the
+[`release-pipeline`](https://github.com/quran-ws/quran-svg-elements/tree/release-pipeline)
+branch, which adds the letter level. `tools/` on `main` is the word pipeline that built
+v1.x. The two lines have not been merged yet (#25).
+
+A build records its commit as `pipeline_commit` in `VERSION.json`. v2.0.0 and v2.0.1
+name commits that were never published, but `release-pipeline` at `9679cea` rebuilds
+v2.0.1 byte for byte, with only `pipeline_commit` differing.
+
 Issues and pull requests are welcome here. Everything that is not about *changing* this repository is on the site.
