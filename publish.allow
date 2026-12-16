@@ -94,3 +94,36 @@ tools/judge_v4.py
 
 # -- the licence: public main (cc71d7d6) ships CC BY 4.0 with its verbatim text; LICENSE and NOTICE.md point at it (reconcile 2026-10-21)
 LICENSES/CC-BY-4.0.txt
+
+# v2.0.x, the release build (2026-12-17, quran-svg-elements#25). tools/build_release.sh built v2.0.0
+# and v2.0.1 from this clone, and none of it was public: their pipeline_commit named no public
+# commit. Its closure, measured two ways -- imports walked from every tool the script runs, then the
+# modules the letter steps actually loaded under python -X importtime on pages 1-3 -- is code only.
+# Its data inputs stay where they are: the data root (.cache, read by path; VERSION.json `inputs`
+# records their sha256) and DigitalKhatt's analyzer pages (MIT, named by checksum in INPUTS.txt).
+# tools/data/dk_fills.json is Abdullah's picks and corrections on the letter layer, the same
+# standing as the curated .cache/review files already public: the release cannot be rebuilt without it.
+tools/build_release.sh
+tools/join_dk_letters.py
+tools/page_furniture.py
+tools/qt_norm.py
+tools/vocab_rename.py
+tools/build_wbw_map.py
+tools/audit_letter_ink.py
+tools/audit_letter_raster.py
+tools/audit_bundle_text.py
+tools/emit_letters.py
+tools/data/dk_fills.json
+tools/letters_lib.py
+tools/dk_lib.py
+tools/tajweed_lib.py
+tools/build_letter_cuts.py
+tools/copy_rulecheck.py
+tools/kashida_rule.py
+tools/island_fix.py
+tools/loop_fix.py
+tools/skin_fix.py
+tools/stroke_fix.py
+tools/teeth_fix.py
+tools/meem_ring.py
+tools/meem_vec.py
