@@ -57,6 +57,19 @@ if os.environ.get("QSVG_QTEXT") == "1":      # built on quran-text: the word cou
         ".cache", "wbw", "quran-text-hafs.json"), encoding="utf-8"))["mushaf"]["word_count"]
 EXPECT_GLOBAL_WORDS = 77432   # ids in the word-by-word source (docs/HAFS-JSON-SOURCE.md)
 EXPECT_SURAHS = 114
+# One surah-name banner per surah, and a basmalah group for every surah but two:
+# Fatihah (p1, its basmalah IS ayah 1:1) and Tawbah (p187, which has none). A
+# build once shipped 0 of each while every other check here passed (#23).
+EXPECT_BANNERS = 114
+EXPECT_BASMALAHS = 112
+# The schema each data file declares, by where it sits (#16): a declaration of
+# the wrong kind, or of another project, is not a declaration.
+SCHEMA_OF = {"VERSION.json": "quran-svg-elements/version",
+             "index/pages.json": "quran-svg-elements/pages",
+             "index/surahs.json": "quran-svg-elements/surahs",
+             "index/divisions.json": "quran-svg-elements/divisions",
+             "index/words.json": "quran-svg-elements/words",
+             "schema/mark-taxonomy.json": "mark-taxonomy"}
 
 _FAIL = []
 _SKIP = []
@@ -167,7 +180,7 @@ def check_checksums(bundle):
 
 
 def check_json(bundle, schemas_ok=True):
-    bad, noschema = [], []
+    bad, noschema, wrong = [], [], []
     for dp, dn, fn in os.walk(bundle):
         dn.sort()
         for f in sorted(fn):
@@ -184,9 +197,16 @@ def check_json(bundle, schemas_ok=True):
             if not (isinstance(d, dict) and "schema" in d
                     and "schema_version" in d):
                 noschema.append(rel)
+                continue
+            want = ("quran-svg-elements/page-words" if rel.startswith("index/by-page/")
+                    else SCHEMA_OF.get(rel))
+            if d["schema"] != want:
+                wrong.append("%s: %r, not %r" % (rel, d["schema"], want))
     check("every JSON parses", not bad, str(bad[:3] or "none"))
     check("every data JSON declares schema + schema_version", not noschema,
           str(noschema[:3] or "none"))
+    check("every data JSON declares the schema of its kind", not wrong,
+          str(wrong[:3] or "none"))
 
 
 def check_against_schemas(bundle):
@@ -210,6 +230,35 @@ def check_against_schemas(bundle):
         except Exception as e:                                 # noqa: BLE001
             bad.append((data_rel, str(e).splitlines()[0][:70]))
     check("JSON Schema validation", not bad, str(bad[:3] or "none"))
+
+
+_BANNER = re.compile(r'<g class="(surah-name|basmalah)"[^>]*\bdata-sid="(\d+)"')
+
+
+def check_banners(bundle):
+    """Every surah's header groups, over all pages, whatever the sample (#23)."""
+    names, basm, order = [], [], []
+    for p in range(1, EXPECT_PAGES + 1):
+        s = open(os.path.join(bundle, "pages", "%03d.svg" % p), encoding="utf-8").read()
+        last = None
+        for kind, sid in _BANNER.findall(s):
+            if kind == "surah-name":
+                names.append(int(sid)); last = int(sid)
+            else:
+                basm.append(int(sid))
+                if last != int(sid):
+                    order.append("p%d surah %s" % (p, sid))
+    check("%d surah-name groups" % EXPECT_BANNERS, len(names) == EXPECT_BANNERS,
+          "%d" % len(names))
+    check("surah-name data-sid is 1..%d, once each" % EXPECT_SURAHS,
+          sorted(names) == list(range(1, EXPECT_SURAHS + 1)),
+          "missing %s" % sorted(set(range(1, EXPECT_SURAHS + 1)) - set(names))[:5]
+          if sorted(names) != list(range(1, EXPECT_SURAHS + 1)) else "")
+    check("%d basmalah groups, none for surahs 1 and 9" % EXPECT_BASMALAHS,
+          len(basm) == EXPECT_BASMALAHS and len(set(basm)) == len(basm)
+          and not {1, 9} & set(basm), "%d" % len(basm))
+    check("each basmalah follows its own surah's name", not order,
+          str(order[:3] or "none"))
 
 
 def check_indexes(bundle):
@@ -481,7 +530,9 @@ _LETTER_ATTRS = {"class", "data-text", "data-index", "data-at", "data-unsplit"}
 def check_letters(bundle, sample, words_ref=None, jobs=1):
     v = load(bundle, "VERSION.json")
     if "letters" not in v:
-        return check("letter layer", None, "word-level bundle (VERSION.json has no letters)")
+        # not applicable, which is not the same as not run: --strict fails only the latter
+        print("n/a  %-52s %s" % ("letter layer", "word-level bundle (VERSION.json has no letters)"))
+        return
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import bundle_letters as BL
     pages = {p["page"]: p for p in load(bundle, "index/pages.json")["pages"]}
@@ -640,6 +691,9 @@ def main(argv=None):
                          "letter pages' ink against them")
     ap.add_argument("--jobs", type=int, default=1,
                     help="processes for the letter ink proof (default 1)")
+    ap.add_argument("--strict", action="store_true",
+                    help="a skipped check fails the run (a release gate must not pass a "
+                         "check it did not run, #16)")
     ap.add_argument("--render", type=int, metavar="N", default=0,
                     help="also prove N words per sampled page against a real "
                          "rsvg-convert render (slow; needs rsvg-convert+Pillow)")
@@ -656,6 +710,7 @@ def main(argv=None):
         check_presence(b)
         check_checksums(b)
         check_json(b)
+        check_banners(b)
         check_against_schemas(b)
         check_indexes(b)
         check_compressed(b, sample)
@@ -669,6 +724,8 @@ def main(argv=None):
             report_sizes(b)
 
     print()
+    if a.strict and _SKIP:
+        _FAIL.extend("skipped: " + n for n in _SKIP)
     if _FAIL:
         print("FAILED %d check(s): %s" % (len(_FAIL), ", ".join(_FAIL)))
         return 1
