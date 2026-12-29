@@ -100,7 +100,7 @@ _WANT = {
 
 def our_page(pg):
     with contextlib.redirect_stdout(io.StringIO()):
-        aw.assign_page("hafs/kfqc", pg, os.path.join(ROOT, ".cache", "words"))
+        aw.assign_page("hafs/kfqc-1441", pg, os.path.join(ROOT, ".cache", "words"))
     out = {}
     for w, at in _cap["a"]:
         if not w:

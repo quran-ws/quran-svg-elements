@@ -64,7 +64,7 @@ _CANON = {"waqf madd_lazim": "waqf_lazim", "waqf qila": "waqf_jaiz_waqf_awla",
 
 def our_page(pg):
     with contextlib.redirect_stdout(io.StringIO()):
-        aw.assign_page("hafs/kfqc", pg, os.path.join(ROOT, ".cache", "words"))
+        aw.assign_page("hafs/kfqc-1441", pg, os.path.join(ROOT, ".cache", "words"))
     words, els = {}, []
     for w, at in _cap["a"]:
         if not w:

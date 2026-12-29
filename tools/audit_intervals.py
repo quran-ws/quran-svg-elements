@@ -45,7 +45,7 @@ def eff_bodies(els):
 
 
 def scan(pg):
-    aw.assign_page("hafs/kfqc", pg, ROOT + "/.cache/words")
+    aw.assign_page("hafs/kfqc-1441", pg, ROOT + "/.cache/words")
     lines = {}
     for w, at in cap["a"]:
         if not w:

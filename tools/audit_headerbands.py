@@ -23,7 +23,7 @@ surah-opening pages and is silent elsewhere. Step 3 is what makes it safe: an
 outlier that sits in neither band (an ornament finial, say) is reported as
 `stray`, not as a defect.
 
-By default it reads the emitted pages in `.cache/words-svg/hafs-kfqc`, like
+By default it reads the emitted pages in `.cache/words-svg/hafs-kfqc-1441`, like
 every other product-level audit here. `--build` renders the pages it needs
 through the pipeline instead, so CI can run this gate without a full 604-page
 build first: only the pages the DK layout DB declares BOTH a surah name and a
@@ -43,7 +43,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 from audit_wordline import path_bbox  # noqa: E402
 
 DEFAULT_DIR = os.path.join(os.environ.get("QSVG_ROOT", ROOT),
-                           ".cache", "words-svg", "hafs-kfqc")
+                           ".cache", "words-svg", "hafs-kfqc-1441")
 GROUPS = ("surah-name", "basmalah")
 # The two header bands are ~10u apart at their closest over the mushaf; a
 # contour is called part of a band only when its own box overlaps it, so the
@@ -137,7 +137,7 @@ def _build_one(pg):
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import assign_words as A
     cache = os.path.join(A.ROOT, ".cache", "words")
-    return pg, audit_svg(A.assign_page("hafs/kfqc", pg, cache)[1])
+    return pg, audit_svg(A.assign_page("hafs/kfqc-1441", pg, cache)[1])
 
 
 def main(argv):

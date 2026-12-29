@@ -104,11 +104,11 @@ units, i.e. **1.6% of a ring's width**. `--tol 0.05` would take even those.
 
 | mushaf | files changed (of 722) |
 |---|---|
-| `mushafs/duri/kfqc/svg` | 540 |
-| `mushafs/hafs/kfqc/svg` | 423 |
-| `mushafs/qalun/kfqc/svg` | 703 |
-| `mushafs/shubah/kfqc/svg` | 530 |
-| `mushafs/warsh/kfqc/svg` | 683 |
+| `mushafs/duri/kfqc-1443/svg` | 540 |
+| `mushafs/hafs/kfqc-1441/svg` | 423 |
+| `mushafs/qalun/kfqc-1443/svg` | 703 |
+| `mushafs/shubah/kfqc-1443/svg` | 530 |
+| `mushafs/warsh/kfqc-1442/svg` | 683 |
 
 Nothing else: no JSON, no `svg-br`, no other directory.
 

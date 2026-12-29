@@ -15,7 +15,7 @@ import re
 from collections import defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CACHE = os.path.join(ROOT, ".cache", "words-svg", "hafs-kfqc")
+CACHE = os.path.join(ROOT, ".cache", "words-svg", "hafs-kfqc-1441")
 
 
 def snippet(pg, word_txt, red_fams):
@@ -65,7 +65,7 @@ def neighbors(pg, word_txt):
             return orig(page, assignment)
         aw.rewrite = spy
         try:
-            aw.assign_page("hafs/kfqc", pg,
+            aw.assign_page("hafs/kfqc-1441", pg,
                            os.path.join(ROOT, ".cache", "words"))
         except Exception:
             cap["a"] = []

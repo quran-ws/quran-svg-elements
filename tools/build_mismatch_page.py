@@ -11,7 +11,7 @@ expected-vs-held line per mark family, plus a link to the full page.
 import glob, html, json, os, re
 
 ROOT = os.environ.get("QSVG_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CACHE = os.path.join(ROOT, ".cache", "words-svg", "hafs-kfqc")
+CACHE = os.path.join(ROOT, ".cache", "words-svg", "hafs-kfqc-1441")
 
 
 def newest_sweep():

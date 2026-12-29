@@ -49,7 +49,7 @@ def main():
         _orig = aw.rewrite
         aw.rewrite = lambda p, a: (cap.__setitem__("a", a), _orig(p, a))[1]
         try:
-            aw.assign_page("hafs/kfqc", int(pg), cache)
+            aw.assign_page("hafs/kfqc-1441", int(pg), cache)
         finally:
             aw.rewrite = _orig
         words = {}

@@ -69,7 +69,7 @@ def main():
     # that had already renumbered. Show both times; if the pages are newer
     # than the board, say so in red.
     import datetime
-    cachedir = os.path.join(ROOT, ".cache", "words-svg", "hafs-kfqc")
+    cachedir = os.path.join(ROOT, ".cache", "words-svg", "hafs-kfqc-1441")
     newest = max((os.path.getmtime(os.path.join(cachedir, f))
                   for f in os.listdir(cachedir) if f.endswith(".svg")),
                  default=0)

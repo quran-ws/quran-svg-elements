@@ -10,7 +10,7 @@ def run(pipe, pg):
     def spy(p,a): cap["a"]=a; return orig(p,a)
     aw.rewrite=spy
     with contextlib.redirect_stdout(io.StringIO()):
-        aw.assign_page("hafs/kfqc", pg, ROOT+"/.cache/words")
+        aw.assign_page("hafs/kfqc-1441", pg, ROOT+"/.cache/words")
     out={}
     for w,at in cap["a"]:
         if not w: continue

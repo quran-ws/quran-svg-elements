@@ -55,7 +55,7 @@ def scan_page(pg):
 
     aw.rewrite = spy
     try:
-        aw.assign_page("hafs/kfqc", pg, os.path.join(ROOT, ".cache", "words"))
+        aw.assign_page("hafs/kfqc-1441", pg, os.path.join(ROOT, ".cache", "words"))
     except Exception as exc:
         return pg, [{"kind": "CRASH", "err": str(exc)[:160]}], []
     finally:

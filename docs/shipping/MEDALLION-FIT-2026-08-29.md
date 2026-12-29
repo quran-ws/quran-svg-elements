@@ -25,7 +25,7 @@ Everything below is in **rendered page units** — the SVG user space of
 
 ## Method, and the proof that the coordinates are one space
 
-`tools/audit_medallions.py` reads the artwork (`mushafs/hafs/kfqc/svg/NNN.svg`),
+`tools/audit_medallions.py` reads the artwork (`mushafs/hafs/kfqc-1441/svg/NNN.svg`),
 flattens every path to points, and pushes every point through its full ancestor
 chain — the root `matrix(1.3333 0 0 -1.3333 -55 640)` with its negative y-scale,
 composed with each marker's own `translate(...) scale(0.011 -0.011)`. All three

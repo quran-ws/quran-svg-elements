@@ -32,6 +32,9 @@ import brotli
 from polygon_lib import (build_polygons, ink_mask, line_grid, markers, merge_rects,
                          path_d, read_page, recover_marks)
 
+# The quran-svg folder of each riwayah: kfqc-<year of the edition>.
+KFQC = {"hafs": "kfqc-1441", "warsh": "kfqc-1442", "shubah": "kfqc-1443",
+        "qalon": "kfqc-1443", "qalun": "kfqc-1443", "douri": "kfqc-1443", "duri": "kfqc-1443"}
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MUSHAFS = ("duri", "hafs", "qalun", "shubah", "warsh")
 FIRST_PAGE, LAST_PAGE = 3, 604
@@ -41,7 +44,7 @@ _ELEMENT = re.compile(r'<path class="ayahPolygon"[^>]*?/>')
 
 
 def paths(mushaf, page, stem=None):
-    base = os.path.join(ROOT, "mushafs", mushaf, "kfqc")
+    base = os.path.join(ROOT, "mushafs", mushaf, KFQC[mushaf])
     stem = stem or "%03d" % page
     return (os.path.join(base, "svg", stem + ".svg"),
             os.path.join(base, "json", stem + ".json"),
@@ -50,7 +53,7 @@ def paths(mushaf, page, stem=None):
 
 def variants(mushaf, page):
     """The surah-specific crops of a page: same coordinate space, narrower viewBox."""
-    svg_dir = os.path.join(ROOT, "mushafs", mushaf, "kfqc", "svg")
+    svg_dir = os.path.join(ROOT, "mushafs", mushaf, KFQC[mushaf], "svg")
     return sorted(f[:-4] for f in os.listdir(svg_dir)
                   if re.fullmatch(r"%03d-surah\d+\.svg" % page, f))
 
@@ -61,7 +64,7 @@ _MARKS_JSON = {}
 def marks_json(mushaf):
     """markers.json grouped by page, loaded once."""
     if mushaf not in _MARKS_JSON:
-        path = os.path.join(ROOT, "mushafs", mushaf, "kfqc", "json", "markers.json")
+        path = os.path.join(ROOT, "mushafs", mushaf, KFQC[mushaf], "json", "markers.json")
         by_page = collections.defaultdict(list)
         if os.path.exists(path):
             with open(path, encoding="utf-8") as fh:

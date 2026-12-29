@@ -69,7 +69,7 @@ _ATTR = re.compile(r'([\w-]+)="([^"]*)"')
 def scan_page(pg):
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import assign_words as aw
-    _, svg, _, _ = aw.assign_page("hafs/kfqc", pg,
+    _, svg, _, _ = aw.assign_page("hafs/kfqc-1441", pg,
                                   os.path.join(ROOT, ".cache", "words"))
     rare = json.load(open(os.path.join(ROOT, ".cache", "marks",
                                        "rare_places.json")))

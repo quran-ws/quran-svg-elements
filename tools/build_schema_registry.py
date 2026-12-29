@@ -12,7 +12,7 @@ typed by hand:
     ALLOWED_* sets — the registry is a re-expression of the code's closed
     vocabulary in data, so the two cannot drift without the validator saying so.
 
-`edition-hafs-kfgqpc.json`
+`edition-hafs-kfqc-1441.json`
     Everything that is true of THIS print rather than of the pipeline: page
     count and lines per page (DigitalKhatt layout DB `info` table), the surah
     table (quran.com `/api/v4/chapters`), the juz / hizb / rubʿ division
@@ -169,7 +169,7 @@ def edition():
     return {
         "schema": "edition-manifest",
         "version": REGISTRY_VERSION,
-        "id": "hafs-kfgqpc",
+        "id": "hafs-kfqc-1441",
         # V4 is the 1441H print; V2 is 1421H and is what DigitalKhatt models.
         # docs/EDITION-1441-FINDING.md: line agreement against the ink is
         # 100.0000% for V4/1441H and 96.33% for DK V2/1421H. Naming this V2
@@ -228,7 +228,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     bad = 0
     for fn, data in (("mark-taxonomy.v2.json", registry()),
-                     ("edition-hafs-kfgqpc.json", edition())):
+                     ("edition-hafs-kfqc-1441.json", edition())):
         path = os.path.join(OUT, fn)
         text = json.dumps(data, ensure_ascii=False, indent=1, sort_keys=True)
         if args.check:

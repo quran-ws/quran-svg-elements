@@ -36,7 +36,7 @@ import sys
 ROOT = (os.environ.get("QSVG_ROOT")
         or os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SVG = os.path.join(ROOT, ".cache", "words-svg", "hafs-kfqc")
+SVG = os.path.join(ROOT, ".cache", "words-svg", "hafs-kfqc-1441")
 OFFICIAL = os.path.join(REPO, ".cache", "official", "hafsData_v2-0.json")
 
 # The ayah number is drawn as a marker, not written as a word: the Complex's

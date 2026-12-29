@@ -19,7 +19,7 @@ import sys
 import sys as _sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CACHE = os.path.join(ROOT, ".cache", "words-svg", "hafs-kfqc")
+CACHE = os.path.join(ROOT, ".cache", "words-svg", "hafs-kfqc-1441")
 OUT = os.path.join(ROOT, "docs", "defects", "last_flags.html")
 
 # one hue per word position, so the partition is visible at a glance
@@ -53,7 +53,7 @@ def boxes_for(pg):
 
     aw.rewrite = spy
     try:
-        aw.assign_page("hafs/kfqc", pg,
+        aw.assign_page("hafs/kfqc-1441", pg,
                        os.path.join(ROOT, ".cache", "words"))
     finally:
         aw.rewrite = orig

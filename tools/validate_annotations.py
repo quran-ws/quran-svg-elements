@@ -34,7 +34,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ROOT = (os.environ.get("QSVG_ROOT")
         or os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ANN = os.path.join(ROOT, ".cache", "annotations")
-SVG = os.path.join(ROOT, ".cache", "words-svg", "hafs-kfqc")
+SVG = os.path.join(ROOT, ".cache", "words-svg", "hafs-kfqc-1441")
 SCHEMA = os.path.join(ROOT, ".cache", "schema")
 
 _TAG = re.compile(r"<g\b[^>]*>|</g>|<path\b[^>]*?/?>")
@@ -246,7 +246,7 @@ def main():
 
     reg = json.load(open(os.path.join(SCHEMA, "mark-taxonomy.v2.json"),
                          encoding="utf-8"))
-    edition = json.load(open(os.path.join(SCHEMA, "edition-hafs-kfgqpc.json"),
+    edition = json.load(open(os.path.join(SCHEMA, "edition-hafs-kfqc-1441.json"),
                              encoding="utf-8"))
 
     import concurrent.futures as cf

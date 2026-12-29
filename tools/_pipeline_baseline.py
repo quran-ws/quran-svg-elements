@@ -13,8 +13,8 @@ kept inside a word, plus sanity flags (a word made only of floating marks, a cou
 mismatch, a line the source has no words for). Low-margin or flagged lines are the manual
 review queue; the rest are safe automatic assignments.
 
-    tools/assign_words.py hafs/kfqc 3                 # one page -> svg + report
-    tools/assign_words.py hafs/kfqc 3 --words-cache DIR --out-dir DIR
+    tools/assign_words.py hafs/kfqc-1441 3                 # one page -> svg + report
+    tools/assign_words.py hafs/kfqc-1441 3 --words-cache DIR --out-dir DIR
 """
 
 import argparse

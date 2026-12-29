@@ -194,7 +194,7 @@ def ours(pg, paths=False):
     nothing is read from (or written to) the page cache."""
     _load()
     with contextlib.redirect_stdout(io.StringIO()):
-        svg = AW.assign_page("hafs/kfqc", pg,
+        svg = AW.assign_page("hafs/kfqc-1441", pg,
                              os.path.join(ROOT, ".cache", "words"))[1]
 
     def keyof(g):

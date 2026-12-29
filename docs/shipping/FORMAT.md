@@ -1,14 +1,27 @@
-# Format specification — Quran page SVGs, Hafs / KFGQPC Madani
+# Format specification — Quran page SVGs, Madinah mushaf, Hafs from Asim
 
-Edition id `hafs-kfgqpc` · 604 pages · 77,432 words · 6,236 ayahs · 114 surahs.
+One format for every mushaf. Each has 604 pages, 77,432 words, 6,236 ayahs and
+114 surahs.
 (37:130 is four words: the print writes `إِلْ` and `يَاسِينَ` apart —
 `docs/MAQTU-MAWSUL.md`. The count of 77,432 includes that.)
-Artwork: the **KFGQPC Madani mushaf, V4 1441H print**.
+
+| name | mushaf |
+|---|---|
+| `hafs-kfqc-1441` | the KFGQPC Madani mushaf, V4 1441H print |
+| `hafs-kfqc-1405` | the KFGQPC Madani mushaf in its 1405H writing |
+
+Examples, page numbers and counts in this document were measured on
+`hafs-kfqc-1441` unless a line names another mushaf. [The mushafs](#the-mushafs)
+lists where the prints differ.
 
 This document ships with the files. Everything in it was verified against the
 real build. Where the files are inconsistent, this document says so (§10) rather
 than describing an ideal that does not exist.
 
+> **Release 3.0.0** names the mushafs `hafs-kfqc-1441` and `hafs-kfqc-1405` and
+> ships both in this one format (`RELEASE-v3.0.0.md`). The schema versions are
+> unchanged.
+>
 > **Status.** Build of **2026-11-22**, release **2.0.0**. It is published as
 > **two bundles, side by side**: the **word bundle** (schema 1.0.0), whose pages
 > are what this document described until now, and the **letter bundle**
@@ -52,30 +65,30 @@ than describing an ideal that does not exist.
 
 ---
 
-## The edition `hafs-1405`
+## The mushafs
 
-The rest of this document describes `hafs-kfgqpc`. A second edition,
-`hafs-1405`, has the same page structure, attributes and index files. Its own
-`schema/FORMAT.md`, inside each bundle, states the differences. Where the two
-documents disagree about `hafs-1405`, that file is right.
+The structure, the attributes, the index files and the schemas are the same.
+These are facts of each print and of how its outlines were made.
 
-It is the Madinah mushaf in its 1405H writing, Hafs from Asim, traced by
-Quran.ws from a print scanned for this project. It has one weight, Normal.
-It has 604 pages, 114 surahs, 6,236 ayahs, 77,432 words, 436,485 marks (word bundle), 199
-division marks and, in the letter bundle, 333,220 letters.
+| subject | `hafs-kfqc-1441` | `hafs-kfqc-1405` |
+|---|---|---|
+| outlines | the Complex's vector files | traced by Quran.ws from a copy printed in 1414H |
+| page and line breaks | its own | its own: against 1441H, 305 words are on another page, and 9,414 on another page or line |
+| marks, word / letter bundle | 436,398 / 434,927 | 436,485 / 434,285 |
+| page frame (§5.1) | `matrix(1.3333 0 0 -1.3333 …)`, y up | `matrix(0.108730 0 0 0.108730 …)`, y down; pages 1 and 2 have their own |
+| path commands | relative, path by path | absolute starts with relative curves |
+| `data-cut="1"` (§6.5) | letter bundle | letter bundle, and 2,639 body paths of the word bundle where ink touches in the print |
+| `fill-rule` | `evenodd` | `nonzero`; `evenodd` on the ayah marker ornament |
+| body paths of a joined outline (§6.9) | one per letter | a letter can hold several |
+| `waqf_mamnu` (ۙ) | does not occur | 68 places |
+| imalah and ishmam signs (11:41, 12:11) | a filled dot | a hollow diamond |
+| basmalah | as printed | as printed, but in 110 surahs the end of the ra of ٱلرَّحْمَٰنِ is the one printed in surah 4 |
+| ayah marker | the 1441H ornament | black, after the 1405H print |
 
-| subject | `hafs-1405` |
-|---|---|
-| layout | The words and `data-word-key` are those of `hafs-kfgqpc`. 305 words are on another page, and 9,414 are on another page or line. |
-| pages 1 and 2 | Enlarged and centred. They have their own matrix. |
-| coordinates | `viewBox="0 0 345 550"` on every page. y points down inside the page group. |
-| ink | One colour, `#231f20`. |
-| not drawn | The page frame, page number, running heads and frames of the surah names. |
-| ayah marker | Black, after the 1405H print. |
-| basmalah | As printed, but in 110 surahs the end of the ra of ٱلرَّحْمَٰنِ is the one printed in surah 4. |
-| `fill-rule` | Most paths use `nonzero`. Read the attribute. |
-| `data-cut="1"` | Also in the word bundle, on 2,639 paths, where the ink of two pieces touches in the print. |
-| waqf signs | `waqf_mamnu` (ۙ) occurs, at 68 places. |
+A word has the same `data-word-key` and `data-w` in every mushaf here. A page or
+line number belongs to one mushaf.
+
+---
 
 ## 1. What these files are
 
@@ -88,8 +101,9 @@ ink semantically decomposed:
 - every **diacritic and sign** is a `<path data-kind="mark" data-mark="…">`
   drawn from a closed vocabulary of 35 emitted names (§8).
 
-The pages are **pixel-identical to the original print artwork** — the
-decomposition regroups ink, it never moves or redraws it.
+The decomposition regroups ink, it never moves or redraws it. The pages of
+`hafs-kfqc-1441` are **pixel-identical to the original print artwork**; those of
+`hafs-kfqc-1405` are traced from a scan (§10.11).
 
 ### What these files are NOT
 
@@ -562,14 +576,14 @@ Every marker group has both.
 | `data-mark-family` | **token list** — `diacritic` · `dots` · `tanwin` · `waqf` · `sifr` · `sajdah` · `reading_sign` | **Space-separated, like `class` — match with `~=`, not `=`.** See below. Only on marks that have a family. **Derivable from `schema/mark-taxonomy.json`** — prefer the registry, which also covers `small_noon` (§10.5). |
 | `data-element-id` | `e1`, `e2`, … | On every word and standalone ink path. **Dev profile only.** Not stable across builds. Never key on it. Unique within a page. Only on word/standalone ink — never on marker, header or polygon paths. |
 | `data-sig` | 16 hex | On the same paths. **Dev profile only.** Outline shape signature used by the review loop. **Not an identity** — §8.5. |
-| `data-cut` | `1` | **Letter bundle only.** The outline is a **piece cut from one of the artwork's contours**, not a contour the designer drew. Its points are written at up to six decimals (§5.2's three-decimal rule is about the designer's numbers). §6.9. |
+| `data-cut` | `1` | **Letter bundle, and in `hafs-kfqc-1405` the word bundle too.** The outline is a **piece cut from one of the artwork's contours**, not a contour the designer drew. Its points are written at up to six decimals (§5.2's three-decimal rule is about the designer's numbers). §6.9. |
 | `data-at` | integer | **Letter bundle only**, on mark paths and on body paths that keep their `data-mark`: the code-point offset, in the word's `qpc` text, of the character this path draws (a dot points at its letter). Not every mark path carries one — §10.10. |
 | `data-form` | `staggered` · `stacked` | Only on the `tanwin` family: how the pair of strokes is drawn. |
 | `data-iqlab` | `iq-<surah>-<ayah>-<word>` | Links a harakah to its small meem at an iqlab site. **Incomplete — §10.4.** |
 | `data-pair` | `mnq-<surah>-<ayah>-<n>` | Links the two halves of a muʿānaqah (§9.3). |
 | `data-standalone` | `1` | Marks that belong to no word: the hizb rosettes and the sajdah paths. **Letter bundle: the sajdah paths only**; the hizb paths are there without the attribute. |
 | `data-ayah-key` | `surah:ayah` | On those same standalone paths. |
-| `fill` / `fill-rule` | `#231f20` / `evenodd` | On all ink. Every ink path in the mushaf is the same colour. |
+| `fill` / `fill-rule` | `#231f20` / `evenodd` | On all ink. Every ink path in the mushaf is the same colour. In `hafs-kfqc-1405` most paths use `nonzero`, because some traced outlines overlap themselves and a cut piece can carry a narrow strip inside its neighbour's ink. Read the attribute. |
 
 `data-mark-family` is present in **both** profiles. `data-element-id` and
 `data-sig` exist for the review loop and are in the **dev profile only**: the
@@ -596,7 +610,7 @@ Every page states which mushaf it belongs to, so a file downloaded on its own is
 self-describing:
 
 ```xml
-<svg data-mushaf="hafs-kfqc" data-qiraah="asim" data-riwayah="hafs"
+<svg data-mushaf="hafs-kfqc-1441" data-qiraah="asim" data-riwayah="hafs"
      data-edition="kfgqpc-1441"
      data-riwayah-name-ar="حفص عن عاصم" data-riwayah-name-en="Hafs 'an Asim"
      data-ayah-numbering="kufi" data-ayah-total="6236"
@@ -1429,6 +1443,15 @@ inside a connecting stroke is a convention of the tool, not a fact of the print.
 - **Glyphs with no ink are a word-level matter.** Where a neighbouring word
   holds a letter's ink in the word bundle, no letter group of the right word
   can hold it either.
+
+### 10.11 Traced outlines (`hafs-kfqc-1405`)
+
+- **A computer compared all 604 pages with the scanned print.** It finds letters
+  and marks that are missing, added or hollow. It does not see differences in
+  stroke width or edges finer than about 0.2 mm.
+- A page drawn as an image can differ by a few edge pixels at a cut.
+- Pages 1 and 2 are enlarged and centred to match the line height of the other
+  pages.
 
 ---
 

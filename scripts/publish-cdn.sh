@@ -11,31 +11,23 @@
 # come from the release tarballs and never from a working tree. Each tarball's own sha256 is
 # checked before anything is read out of it.
 #
-# A release holds the same pages at two levels, one archive each, and the version folder
-# holds one folder per level:
+# A release holds one or more mushafs, named <riwayah>-kfqc-<year>, each at two levels, one
+# archive each: quran-svg-elements-<mushaf>-{words,letters}.tar.gz, each with its .sha256.
+# Every mushaf has a folder of its own in the version folder, with one folder per level:
 #
-#   svg/elements/v2.0.0/manifest.json            names the levels
-#   svg/elements/v2.0.0/words/manifest.json      every file of the word pages
-#   svg/elements/v2.0.0/words/pages/001.svg
-#   svg/elements/v2.0.0/letters/manifest.json    the same pages, every word divided into letters
-#   svg/elements/v2.0.0/letters/pages/001.svg
+#   svg/elements/v3.0.0/manifest.json                            names the mushafs
+#   svg/elements/v3.0.0/hafs-kfqc-1441/words/manifest.json       every file of the word pages
+#   svg/elements/v3.0.0/hafs-kfqc-1441/words/pages/001.svg
+#   svg/elements/v3.0.0/hafs-kfqc-1441/letters/pages/001.svg     every word divided into letters
+#   svg/elements/v3.0.0/hafs-kfqc-1405/words/pages/001.svg
 #
-# A release may hold more than one edition. hafs-kfgqpc is always there, at the paths above.
-# Every other edition has a folder of its own with the same two levels:
+# The version's manifest names every mushaf under `editions`.
 #
-#   svg/elements/<v>/hafs-1405/words/pages/001.svg
-#   svg/elements/<v>/hafs-1405/letters/pages/001.svg
-#
-# The version's manifest keeps `edition`, `base` and `levels` for hafs-kfgqpc, and names every
-# edition under `editions`. An edition is published when the release carries its two archives,
-# quran-svg-elements-<edition>-{words,letters}.tar.gz, each with its .sha256.
-#
-# (Versions up to v1.1.2 were word pages only, directly under the version folder.)
-# A reader that still builds the old path under a v2+ version is redirected to the word pages
-# by two Redirect Rules on the quran.ws zone in Cloudflare (not in this repository):
-#   /svg/elements/<v2+>/pages/*  ->  /svg/elements/<v>/words/pages/*
-#   /svg/elements/<v2+>/index/*  ->  /svg/elements/<v>/words/index/*
-# They skip v0.* and v1.*, and any path that already contains /words/ or /letters/.
+# Older versions, which stay as they are: up to v1.1.2 word pages only, directly under the
+# version folder; v2.0.0 to v2.1.0 the 1441H mushaf under <v>/words/ and <v>/letters/.
+# Two Redirect Rules on the quran.ws zone in Cloudflare (not in this repository) send
+# /svg/elements/<v>/{pages,index}/* to <v>/words/ for v2 and later. From v3.0.0 there is no
+# such folder, so those addresses answer "not found" there.
 #
 # Pages go up one object each, because a reader wants page 42 and not 108 MB. They are stored
 # raw: a Compression Rule on cdn.quran.ws negotiates zstd, brotli or gzip per client, which
@@ -59,7 +51,6 @@ done
 FAMILY=svg/elements
 PREFIX="$FAMILY/$(cdn_version "$VERSION")"
 LEVELS="words letters"
-DEFAULT_EDITION=hafs-kfgqpc
 STAGE="dist/cdn/$VERSION"
 ASSET_DIR="${ASSET_DIR:-}"
 [ -z "$ASSET_DIR" ] || [ "$STAGE_ONLY" = 1 ] || { echo "ASSET_DIR needs --stage-only: only a release is published" >&2; exit 2; }
@@ -77,21 +68,22 @@ fetch() {  # fetch <asset>: the archive and its .sha256, into $STAGE
   fi
 }
 
-# hafs-kfgqpc first, then every other edition the release carries.
+# Every mushaf the release carries. Its name says riwayah and year; anything else is refused.
 ASSETS=$(list_assets)
-EDITIONS="$DEFAULT_EDITION $(printf '%s\n' "$ASSETS" \
-  | sed -nE 's/^quran-svg-elements-(.+)-(words|letters)\.tar\.gz$/\1/p' \
-  | grep -vx "$DEFAULT_EDITION" | sort -u | tr '\n' ' ' || true)"
+ARCHIVES=$(printf '%s\n' "$ASSETS" | grep -E '^quran-svg-elements-.*\.tar\.gz$' || true)
+NAMED='^quran-svg-elements-([a-z]+-kfqc-[0-9]{4})-(words|letters)\.tar\.gz$'
+if printf '%s\n' "$ARCHIVES" | grep -vqE "$NAMED"; then
+  echo "an archive is missing or is not named quran-svg-elements-<riwayah>-kfqc-<year>-<level>.tar.gz:" >&2
+  printf '%s\n' "$ARCHIVES" >&2; exit 1
+fi
+EDITIONS=$(printf '%s\n' "$ARCHIVES" | sed -E "s/$NAMED/\1/" | sort -u | tr '\n' ' ')
 EDITIONS="${EDITIONS% }"
-echo "== $VERSION: editions $EDITIONS"
-
-# Where an edition's level lives under the version folder.
-folder() { if [ "$1" = "$DEFAULT_EDITION" ]; then echo "$2"; else echo "$1/$2"; fi; }
+echo "== $VERSION: mushafs $EDITIONS"
 
 for edition in $EDITIONS; do
 for level in $LEVELS; do
   ASSET="quran-svg-elements-$edition-$level.tar.gz"
-  dir=$(folder "$edition" "$level")
+  dir="$edition/$level"
   SRC="$STAGE/$dir"; mkdir -p "$SRC"
 
   # 1. The release tarball, verified against the checksum published beside it.
@@ -110,10 +102,8 @@ for level in $LEVELS; do
   # VERSION.json has a `letters` record, and a swapped pair must not go out under the wrong folder.
   is=$(jq -r 'if has("letters") then "letters" else "words" end' "$SRC/VERSION.json")
   [ "$is" = "$level" ] || { echo "$ASSET is a $is bundle, not $level" >&2; exit 1; }
-  if [ "$edition" != "$DEFAULT_EDITION" ]; then
-    is=$(jq -r '.edition // empty' "$SRC/VERSION.json")
-    [ "$is" = "$edition" ] || { echo "$ASSET holds the edition '$is', not $edition" >&2; exit 1; }
-  fi
+  is=$(jq -r '.edition // empty' "$SRC/VERSION.json")
+  [ "$is" = "$edition" ] || { echo "$ASSET holds the mushaf '$is', not $edition" >&2; exit 1; }
   rm "$SRC/VERSION.json" "$STAGE/$ASSET"
 
   # 2. The manifest, so a client can prefetch a range of pages and check what it got without
@@ -137,18 +127,14 @@ for level in $LEVELS; do
 done
 done
 
-# The version's own manifest names the editions, their levels and where each manifest is.
-# `edition`, `base` and `levels` at the top are hafs-kfgqpc, as they have been since v2.0.0.
+# The version's own manifest names the mushafs, their levels and where each manifest is.
 jq -n --arg version "$(cdn_version "$VERSION")" --arg base "https://$CDN_HOST/$PREFIX/" \
-      --arg release "$VERSION" --arg edition "$DEFAULT_EDITION" --arg editions "$EDITIONS" \
-      --arg levels "$LEVELS" '
+      --arg release "$VERSION" --arg editions "$EDITIONS" --arg levels "$LEVELS" '
   def levels_of($at): $levels | split(" ")
     | map({key: ., value: {base: ($at + . + "/"), manifest: ($at + . + "/manifest.json")}})
     | from_entries;
-  {version: $version, release: $release, edition: $edition, base: $base,
-   levels: levels_of($base),
-   editions: ($editions | split(" ") | map(. as $e
-     | (if $e == $edition then $base else $base + $e + "/" end) as $at
+  {version: $version, release: $release, base: $base,
+   editions: ($editions | split(" ") | map(. as $e | ($base + $e + "/") as $at
      | {key: $e, value: {base: $at, levels: levels_of($at)}}) | from_entries)}
 ' > "$STAGE/manifest.json"
 
@@ -162,7 +148,7 @@ cdn_guard "$PREFIX" || exit 1
 
 for edition in $EDITIONS; do
 for level in $LEVELS; do
-  dir=$(folder "$edition" "$level")
+  dir="$edition/$level"
   echo "== uploading to r2://$BUCKET/$PREFIX/$dir"
   DEST="$PREFIX/$dir" SRC="$STAGE/$dir"
   export DEST SRC

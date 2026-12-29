@@ -332,7 +332,7 @@ A single page file cannot answer "which page is 2:255 on". `atlas.mjs` reads a s
 generated index:
 
 ```json
-{ "schema": "mushaf-atlas", "version": 1, "edition": "hafs-kfgqpc", "pages": 604,
+{ "schema": "mushaf-atlas", "version": 1, "edition": "hafs-kfqc-1441", "pages": 604,
   "pageFirstAyah": ["1:1", "2:1", …],
   "surahs":  [{"n":1,"ar":"الفاتحة","latin":"Fatihah","en":"The Opener",
                "place":"makkah","ayahs":7,"page":1}, …],

@@ -9,6 +9,17 @@ cannot cover, and the attribution it asks you to carry.
 This work is a waqf, offered seeking the reward of Allah, published so that it
 may be of the widest possible benefit with the fewest possible restrictions.
 
+## The mushafs
+
+| name | mushaf | the outlines in `pages/` |
+|---|---|---|
+| `hafs-kfqc-1441` | Madinah mushaf, 1441H, Hafs from Asim | the King Fahd Complex's vector files |
+| `hafs-kfqc-1405` | Madinah mushaf, 1405H writing, Hafs from Asim | traced by Quran.ws from a print scanned for this project; not the Complex's files |
+
+Both pages of writing belong to the King Fahd Glorious Qurʾān Printing Complex.
+The text and the word numbering come from
+[quran-text](https://github.com/quran-ws/quran-text).
+
 ## What is licensed
 
 Everything in this bundle that this project authored:
@@ -126,31 +137,11 @@ left ink undivided or unplaced, is ours and is listed in `schema/FORMAT.md`
     Letter division by DigitalKhatt medinamushafanalyzer (commit 056191f),
     MIT licence. https://github.com/DigitalKhatt/medinamushafanalyzer
 
-If you republish the letter bundle, please carry that line next to ours.
+In `hafs-kfqc-1405` the division starts from the same analyzer (commit
+`056191f`). Quran.ws carried its cuts onto the traced outlines, moved many of
+them to fit that print and corrected cases by eye.
 
-## The edition `hafs-1405`
-
-This edition is the 1405H writing of the calligrapher Uthman Taha. Quran.ws
-traced it from a print scanned for this project. The outlines are not the
-Complex's own vector files.
-
-The page design and the writing drawn in `pages/` belong to the King Fahd
-Glorious Qurʾān Printing Complex. CC BY 4.0 covers only the work of Quran.ws:
-the structure, the labels, the indexes and the schemas. The terms of the Complex
-stated above apply.
-
-The text and the word numbering come from
-[quran-text](https://github.com/quran-ws/quran-text).
-
-The division into letters in this edition starts from the output of
-DigitalKhatt's `medinamushafanalyzer` (commit `056191f`, MIT licence). Quran.ws
-moved the cuts to fit these outlines and corrected cases by eye. If you
-republish the letter bundle, carry this line:
-
-    Letter division based on DigitalKhatt medinamushafanalyzer (commit 056191f),
-    MIT licence. https://github.com/DigitalKhatt/medinamushafanalyzer
-
-Each bundle carries its own `NOTICE.md` and `LICENSE`.
+If you republish a letter bundle, please carry that line next to ours.
 
 ## Names, logos and marks
 

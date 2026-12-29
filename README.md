@@ -12,63 +12,107 @@ Use it when your application needs interaction at word, letter or mark level, su
 >
 > استخدمها عندما تحتاج التفاعل على مستوى الكلمة أو الحرف أو العلامة، مثل التظليل أثناء التلاوة، والتعليم، وربط الكلمات بالصوت أو المعاني أو البيانات اللغوية.
 
-| | |
-|---|---|
-| **Split into** | lines · ayahs · words · letters · marks |
-| **Split so far** | Hafs (KFGQPC), 604 pages, in two editions: 1441H and 1405H writing |
-| **Licence** | CC BY 4.0 (the work) · KFGQPC terms (the artwork) |
+## Mushafs
 
-## Two bundles
+| Mushaf | Riwayah | Print | Pages | Words | Letters | Release and CDN name |
+|---|---|---|---|---|---|---|
+| Madinah Mushaf | Hafs from Asim | 1441H | 604 | 77,432 | 333,220 | `hafs-kfqc-1441` |
+| Madinah Mushaf | Hafs from Asim | 1405H | 604 | 77,432 | 333,220 | `hafs-kfqc-1405` |
 
-A release holds the same pages twice, from one build. Choose by what your
-application addresses.
+A name is `<riwayah>-kfqc-<year>`: the riwayah, the King Fahd Glorious Quran Printing
+Complex, and the Hijri year of the edition. Every mushaf ships the same files in the same
+format, so code written for one works with the others. Page and line breaks differ from one
+mushaf to another. [Where the prints differ](docs/shipping/FORMAT.md#the-mushafs) ·
+[where each mushaf came from and how it was made](docs/PROVENANCE.md).
 
-| | archive | what it holds |
+## Two levels
+
+Each mushaf comes at two levels. Choose by what your application addresses.
+
+| Level | What one word holds | Select a word's ink with |
 |---|---|---|
-| **Words** | `quran-svg-elements-hafs-kfgqpc-words.tar.gz` | every word as one group, with its marks. The page shape of v1.1.2 with one attribute added (`data-w`). |
-| **Letters** | `quran-svg-elements-hafs-kfgqpc-letters.tar.gz` | the same pages with every word divided into its letters: one `<g class="letter">` per letter, holding its own ink and its own marks. |
+| `words` | its letter ink and each of its marks, one path each | `g.word > path` |
+| `letters` | one `<g class="letter">` for each letter, with that letter's ink and marks | `g.word path` |
+
+Both levels draw the same words. The division into letters comes from DigitalKhatt's
+[medinamushafanalyzer](https://github.com/DigitalKhatt/medinamushafanalyzer) (MIT licence),
+joined onto these words. See [`NOTICE.md`](NOTICE.md).
+
+| File in a bundle | What it holds |
+|---|---|
+| `pages/001.svg` | a page |
+| `index/by-page/001.json` | the words of the page: text forms, line and box |
+| `index/words.json`, `index/pages.json`, `index/surahs.json`, `index/divisions.json` | the indexes of the whole mushaf |
+| `schema/FORMAT.md`, `schema/*.json` | the format, the mark names and the JSON Schemas |
+
+## Get the files
 
 ```sh
-gh release download v2.0.0 -R quran-ws/quran-svg-elements -p '*-words.tar.gz*'
-gh release download v2.0.0 -R quran-ws/quran-svg-elements -p '*-letters.tar.gz*'
+# one page and its words, from the CDN
+curl --compressed -O https://cdn.quran.ws/svg/elements/v3.0.0/hafs-kfqc-1441/words/pages/001.svg
+curl --compressed -O https://cdn.quran.ws/svg/elements/v3.0.0/hafs-kfqc-1441/words/index/by-page/001.json
+
+# one whole mushaf at one level, from the release
+gh release download v3.0.0 -R quran-ws/quran-svg-elements -p 'quran-svg-elements-hafs-kfqc-1441-words.tar.gz*'
+sha256sum -c quran-svg-elements-hafs-kfqc-1441-words.tar.gz.sha256
+tar xzf quran-svg-elements-hafs-kfqc-1441-words.tar.gz
 ```
 
-Both bundles draw the same ink: the letter pages are checked against the word
-pages for ink lost, added or shared between two letters. In the letter bundle a
-word's paths sit inside its letter groups, so select them with `g.word path`,
-not `g.word > path`. The format is specified in `schema/FORMAT.md` inside each
-bundle.
+## Example
 
-The division into letters comes from DigitalKhatt's
-[medinamushafanalyzer](https://github.com/DigitalKhatt/medinamushafanalyzer)
-(MIT licence), joined onto these words. See `NOTICE.md`.
+Show a page and highlight a word with a click. Change `mushaf` to any name in the table,
+and `level` to `words` or `letters`.
 
-## A second edition: hafs-1405
+```html
+<!doctype html>
+<meta charset="utf-8">
+<div id="page"></div>
+<p id="picked"></p>
+<style>
+  #page svg { width: 100%; max-width: 480px }
+  g.word { cursor: pointer }
+  g.word.on path { fill: #b7791f }
+</style>
+<script type="module">
+  const mushaf = 'hafs-kfqc-1441', level = 'words', page = '003'
+  const base = `https://cdn.quran.ws/svg/elements/v3.0.0/${mushaf}/${level}`
+  const box = document.querySelector('#page')
+  box.innerHTML = await (await fetch(`${base}/pages/${page}.svg`)).text()
+  box.addEventListener('click', (event) => {
+    const word = event.target.closest('g.word')
+    if (!word) return
+    box.querySelectorAll('g.word.on').forEach((w) => w.classList.remove('on'))
+    word.classList.add('on')
+    document.querySelector('#picked').textContent =
+      `${word.dataset.wordKey}  ${word.dataset.rasmUthmani}`
+  })
+</script>
+```
 
-`hafs-1405` is the Madinah mushaf in its 1405H writing, Hafs from Asim. Quran.ws
-traced it from a print scanned for this project. It is not the Complex's own
-vector file, and the Complex did not make or review it. It comes in one weight,
-Normal, with the same two bundles:
+## On the CDN
+
+Releases are mirrored to `cdn.quran.ws` under versioned URLs:
 
 ```
-quran-svg-elements-hafs-1405-words.tar.gz
-quran-svg-elements-hafs-1405-letters.tar.gz
+https://cdn.quran.ws/svg/elements/v3.0.0/manifest.json
+https://cdn.quran.ws/svg/elements/v3.0.0/<mushaf>/<level>/manifest.json
+https://cdn.quran.ws/svg/elements/v3.0.0/<mushaf>/<level>/pages/001.svg
+https://cdn.quran.ws/svg/elements/v3.0.0/<mushaf>/<level>/index/by-page/001.json
 ```
 
-| | |
-|---|---|
-| pages | 604 |
-| surahs | 114 |
-| ayahs | 6,236 |
-| words | 77,432 |
-| letters (letter bundle) | 333,220 |
-| marks (word bundle) | 436,485 |
-| division marks | 199 |
+The version's `manifest.json` names the mushafs under `editions`. Each level's
+`manifest.json` lists each file with its size and sha256.
+`https://cdn.quran.ws/svg/elements/latest.json` names the current version. A version folder is
+written once and never changed, so every file is served `Cache-Control: immutable`. The CDN
+compresses with zstd, brotli or gzip for each client. The GitHub release is the canonical copy.
 
-The words and their `data-word-key` are those of `hafs-kfgqpc`. The layout is
-not: 305 words are on another page, and 9,414 words are on another page or line.
-Do not use a page or line number of one edition with the other. See
-[what differs](docs/shipping/FORMAT.md#the-edition-hafs-1405).
+v3.0.0 changed the names and the paths. The URLs of earlier versions still work:
+[old and new paths](docs/shipping/RELEASE-v3.0.0.md#old-and-new-paths).
+
+## Licence
+
+CC BY 4.0 for the work of Quran.ws, MIT for `tools/`. Attribution is waived for use inside a
+product. The page writing and the Quran text are the publisher's: see [`NOTICE.md`](NOTICE.md).
 
 ## Thanks
 
@@ -78,46 +122,13 @@ is what enabled us to provide the letter segmentation.
 
 > جزاه الله خير الجزاء، وجعل هذا العمل في ميزان حسناته.
 
-## On the CDN
-
-Releases are mirrored to `cdn.quran.ws` under immutable, versioned URLs, so an
-application can fetch one page over HTTPS without downloading the whole release:
-
-```
-https://cdn.quran.ws/svg/elements/v2.0.0/manifest.json
-https://cdn.quran.ws/svg/elements/v2.0.0/words/manifest.json
-https://cdn.quran.ws/svg/elements/v2.0.0/words/pages/001.svg
-https://cdn.quran.ws/svg/elements/v2.0.0/words/index/by-page/001.json
-https://cdn.quran.ws/svg/elements/v2.0.0/letters/pages/001.svg
-```
-
-`hafs-1405` has its own folder inside the version folder, with the same two
-levels. The paths of `hafs-kfgqpc` do not change.
-
-```
-https://cdn.quran.ws/svg/elements/<version>/hafs-1405/words/pages/001.svg
-https://cdn.quran.ws/svg/elements/<version>/hafs-1405/letters/pages/001.svg
-```
-
-The version's `manifest.json` names both editions under `editions`.
-
-From v2.0.0 a version folder holds one folder per level, `words/` and
-`letters/`. Versions up to v1.1.2 are word pages directly under the version
-folder.
-
-A folder is written once and never rewritten, so every file is served
-`Cache-Control: immutable`. `manifest.json` lists each file with its size and
-sha256. `https://cdn.quran.ws/svg/elements/latest.json` names the current version.
-
-The CDN mirrors the GitHub release, which remains the canonical artifact.
-
 ## What is in here
 
 | | |
 |---|---|
 | `tools/` | the decomposition pipeline, the audits, and the review platform |
 | `conformance/` | the gates that must stay green |
-| `docs/` | the process, the shape labels, and how to work on this repository |
+| `docs/` | the format, the provenance, the process and how to work on this repository |
 | `LICENSES/` | per-file licence texts |
 
 Issues and pull requests are welcome here. Everything that is not about *changing* this repository is on the site.

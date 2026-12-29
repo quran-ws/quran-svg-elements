@@ -7,7 +7,7 @@ tools/assign_words.py) and a small JSON API.  All review state lives under
 .cache/review/ as append-only JSONL files; nothing here touches the source
 SVGs or the pipeline.
 
-Usage:  python3 tools/review_server.py [--port 8777] [--edition hafs/kfqc]
+Usage:  python3 tools/review_server.py [--port 8777] [--edition hafs/kfqc-1441]
 """
 import argparse
 import ast
@@ -31,7 +31,7 @@ EDITS_PATH = os.path.join(REVIEW_DIR, "edits.jsonl")
 DECISIONS_PATH = os.path.join(REVIEW_DIR, "decisions.jsonl")
 STATUS_PATH = os.path.join(REVIEW_DIR, "status.json")
 
-EDITION = "hafs/kfqc"
+EDITION = "hafs/kfqc-1441"
 NUM_PAGES = 604
 SVGNS = "http://www.w3.org/2000/svg"
 ET.register_namespace("", SVGNS)
@@ -404,7 +404,7 @@ class Handler(BaseHTTPRequestHandler):
                 groups_only = "groups" in qs
                 import glob as _g
                 from collections import Counter as _C
-                cache = os.path.join(ROOT, ".cache", "words-svg", "hafs-kfqc")
+                cache = os.path.join(ROOT, ".cache", "words-svg", "hafs-kfqc-1441")
                 occ = []
                 for f in sorted(_g.glob(cache + "/*.svg")):
                     svg = open(f, encoding="utf-8").read()
@@ -756,7 +756,7 @@ def main():
     global EDITION
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--port", type=int, default=8777)
-    ap.add_argument("--edition", default="hafs/kfqc")
+    ap.add_argument("--edition", default="hafs/kfqc-1441")
     args = ap.parse_args()
     EDITION = args.edition
     os.makedirs(REVIEW_DIR, exist_ok=True)
