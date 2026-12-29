@@ -14,49 +14,27 @@ Use it when your application needs interaction at word, letter or mark level, su
 
 ## Mushafs
 
-| Mushaf | Riwayah | Print | Pages | Words | Letters | Release and CDN name |
-|---|---|---|---|---|---|---|
-| Madinah Mushaf | Hafs from Asim | 1441H | 604 | 77,432 | 333,220 | `hafs-kfqc-1441` |
-| Madinah Mushaf | Hafs from Asim | 1405H | 604 | 77,432 | 333,220 | `hafs-kfqc-1405` |
-
-A name is `<riwayah>-kfqc-<year>`: the riwayah, the King Fahd Glorious Quran Printing
-Complex, and the Hijri year of the edition. Every mushaf ships the same files in the same
-format, so code written for one works with the others. Page and line breaks differ from one
-mushaf to another. [Where the prints differ](docs/shipping/FORMAT.md#the-mushafs) ·
-[where each mushaf came from and how it was made](docs/PROVENANCE.md).
-
-## Two levels
-
-Each mushaf comes at two levels. Choose by what your application addresses.
-
-| Level | What one word holds | Select a word's ink with |
+| Madinah Mushaf | Print | Name |
 |---|---|---|
-| `words` | its letter ink and each of its marks, one path each | `g.word > path` |
-| `letters` | one `<g class="letter">` for each letter, with that letter's ink and marks | `g.word path` |
+| Hafs from Asim | 1441H | `hafs-kfqc-1441` |
+| Hafs from Asim | 1405H | `hafs-kfqc-1405` |
 
-Both levels draw the same words. The division into letters comes from DigitalKhatt's
-[medinamushafanalyzer](https://github.com/DigitalKhatt/medinamushafanalyzer) (MIT licence),
-joined onto these words. See [`NOTICE.md`](NOTICE.md).
+All mushafs have 604 pages and the same files in the same format, at two levels:
 
-| File in a bundle | What it holds |
+| Level | Smallest part of a word |
 |---|---|
-| `pages/001.svg` | a page |
-| `index/by-page/001.json` | the words of the page: text forms, line and box |
-| `index/words.json`, `index/pages.json`, `index/surahs.json`, `index/divisions.json` | the indexes of the whole mushaf |
-| `schema/FORMAT.md`, `schema/*.json` | the format, the mark names and the JSON Schemas |
+| `words` | the word and its marks |
+| `letters` | each letter and its marks |
 
 ## Get the files
 
 ```sh
-# one page and its words, from the CDN
+# one page and its words
 curl --compressed -O https://cdn.quran.ws/svg/elements/v3.0.0/hafs-kfqc-1441/words/pages/001.svg
 curl --compressed -O https://cdn.quran.ws/svg/elements/v3.0.0/hafs-kfqc-1441/words/index/by-page/001.json
-
-# one whole mushaf at one level, from the release
-gh release download v3.0.0 -R quran-ws/quran-svg-elements -p 'quran-svg-elements-hafs-kfqc-1441-words.tar.gz*'
-sha256sum -c quran-svg-elements-hafs-kfqc-1441-words.tar.gz.sha256
-tar xzf quran-svg-elements-hafs-kfqc-1441-words.tar.gz
 ```
+
+Whole mushafs are in the [releases](https://github.com/quran-ws/quran-svg-elements/releases/latest).
 
 ## Example
 
@@ -89,30 +67,17 @@ and `level` to `words` or `letters`.
 </script>
 ```
 
-## On the CDN
+## More
 
-Releases are mirrored to `cdn.quran.ws` under versioned URLs:
-
-```
-https://cdn.quran.ws/svg/elements/v3.0.0/manifest.json
-https://cdn.quran.ws/svg/elements/v3.0.0/<mushaf>/<level>/manifest.json
-https://cdn.quran.ws/svg/elements/v3.0.0/<mushaf>/<level>/pages/001.svg
-https://cdn.quran.ws/svg/elements/v3.0.0/<mushaf>/<level>/index/by-page/001.json
-```
-
-The version's `manifest.json` names the mushafs under `editions`. Each level's
-`manifest.json` lists each file with its size and sha256.
-`https://cdn.quran.ws/svg/elements/latest.json` names the current version. A version folder is
-written once and never changed, so every file is served `Cache-Control: immutable`. The CDN
-compresses with zstd, brotli or gzip for each client. The GitHub release is the canonical copy.
-
-v3.0.0 changed the names and the paths. The URLs of earlier versions still work:
-[old and new paths](docs/shipping/RELEASE-v3.0.0.md#old-and-new-paths).
+- [Getting the files](docs/GETTING-THE-FILES.md): CDN and releases
+- [Format](docs/shipping/FORMAT.md)
+- [Where each mushaf came from and how it was made](docs/PROVENANCE.md)
+- [Old and new names and paths](docs/shipping/RELEASE-v3.0.0.md#old-and-new-paths)
 
 ## Licence
 
-CC BY 4.0 for the work of Quran.ws, MIT for `tools/`. Attribution is waived for use inside a
-product. The page writing and the Quran text are the publisher's: see [`NOTICE.md`](NOTICE.md).
+CC BY 4.0 for the work of Quran.ws, MIT for `tools/`. No attribution is needed inside a product.
+Terms of the publisher: [`NOTICE.md`](NOTICE.md).
 
 ## Thanks
 
@@ -121,14 +86,3 @@ His [medinamushafanalyzer](https://github.com/DigitalKhatt/medinamushafanalyzer)
 is what enabled us to provide the letter segmentation.
 
 > جزاه الله خير الجزاء، وجعل هذا العمل في ميزان حسناته.
-
-## What is in here
-
-| | |
-|---|---|
-| `tools/` | the decomposition pipeline, the audits, and the review platform |
-| `conformance/` | the gates that must stay green |
-| `docs/` | the format, the provenance, the process and how to work on this repository |
-| `LICENSES/` | per-file licence texts |
-
-Issues and pull requests are welcome here. Everything that is not about *changing* this repository is on the site.
