@@ -117,7 +117,7 @@ def gather(cand, per):
     for pg in pages + spread:
         try:
             with contextlib.redirect_stdout(io.StringIO()):
-                aw.assign_page("hafs/kfqc", pg,
+                aw.assign_page("hafs/kfqc-1441", pg,
                                os.path.join(ROOT, ".cache", "words"))
         except Exception:
             continue

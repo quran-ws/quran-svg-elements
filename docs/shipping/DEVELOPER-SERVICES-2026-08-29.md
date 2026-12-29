@@ -18,7 +18,7 @@ a Quran API. Verse text as JSON, translations, tafsir, audio, morphology and
 search-as-a-service are all explicitly out of scope — §2 says what to use
 instead and why that is a feature.
 
-Everything measured against `.cache/words-svg/hafs-kfqc/` as built 2026-08-29
+Everything measured against `.cache/words-svg/hafs-kfqc-1441/` as built 2026-08-29
 21:17 (604 pages, 454.1 MiB). Every number names the command that produced it
 (appendix).
 
@@ -690,7 +690,7 @@ Run from the work dir with `export QSVG_ROOT=$PWD`.
 
 | number | command |
 |---|---|
-| corpus size, 604 pages, 454.1 MiB | `du` + per-file `os.path.getsize` over `.cache/words-svg/hafs-kfqc/*.svg` |
+| corpus size, 604 pages, 454.1 MiB | `du` + per-file `os.path.getsize` over `.cache/words-svg/hafs-kfqc-1441/*.svg` |
 | per-page gzip/brotli (mean 176.8 / 112.6 KiB on a 31-page sample) | `gzip.compress(q=9)` / `brotli.compress(quality=11)`, every 20th page. Agrees within 6 % with the whole-corpus 119 KiB in `SHIPPED-ARTIFACT` §2, whose figure I quote |
 | ayah node counts, fragmentation histogram, worst cases | `python3 docs/shipping/poc/ayah_crop_poc.py --survey` |
 | no ayah crosses a page (6,236/6,236) | the same survey, plus an independent check against `.cache/dk_lines.json` (page → {word_key: line}) |

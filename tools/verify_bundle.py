@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Validate a built bundle, and report its real sizes.
 
-    python3 tools/verify_bundle.py dist/quran-svg-elements-hafs-kfgqpc
-    python3 tools/verify_bundle.py dist/quran-svg-elements-hafs-kfgqpc --sizes
+    python3 tools/verify_bundle.py dist/quran-svg-elements-hafs-kfqc-1441
+    python3 tools/verify_bundle.py dist/quran-svg-elements-hafs-kfqc-1441 --sizes
     python3 tools/verify_bundle.py --compare A B        # byte-identical?
 
 The checks, in order, each one a hard failure:
@@ -183,7 +183,7 @@ def check_indexes(bundle):
     check("words.json word ids are unique",
           len({r[0] for r in words["rows"]}) == len(words["rows"]))
     check("words.json declares its fields",
-          words.get("fields") == ["word_key", "page", "line", "rasm_uthmani", "search"],
+          words.get("fields") == ["word_key", "w", "page", "line", "rasm_uthmani", "search"],
           str(words.get("fields")))
 
     total = 0

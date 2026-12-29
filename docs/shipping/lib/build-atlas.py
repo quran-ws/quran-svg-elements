@@ -52,7 +52,7 @@ def main(pages_dir, out_path):
                 div[k].setdefault(int(b), {'n': int(b), 'ayahKey': a, 'page': i})
 
     data = {
-        'schema': 'mushaf-atlas', 'version': 1, 'edition': 'hafs-kfgqpc',
+        'schema': 'mushaf-atlas', 'version': 1, 'edition': 'hafs-kfqc-1441',
         'pages': len(files),
         'firstAyah': first[0], 'lastAyah': last[-1],
         'pageFirstAyah': first, 'pageLastAyah': last,

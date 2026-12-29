@@ -35,6 +35,9 @@ from polygon_lib import (EPS, INKCOL, Z, band_spans, build_polygons, ink_mask,
                          line_grid, markers, read_page, recover_marks, score, text_margins,
                          translation_fit)
 
+# The quran-svg folder of each riwayah: kfqc-<year of the edition>.
+KFQC = {"hafs": "kfqc-1441", "warsh": "kfqc-1442", "shubah": "kfqc-1443",
+        "qalon": "kfqc-1443", "qalun": "kfqc-1443", "douri": "kfqc-1443", "duri": "kfqc-1443"}
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MUSHAFS = ("duri", "hafs", "qalun", "shubah", "warsh")
 FIRST_PAGE, LAST_PAGE = 3, 604          # 1-2 are the ornate opening spread, hand-made
@@ -59,7 +62,7 @@ _MARKS_JSON = {}
 def marks_json(mushaf):
     """markers.json grouped by page, loaded once."""
     if mushaf not in _MARKS_JSON:
-        path = os.path.join(ROOT, "mushafs", mushaf, "kfqc", "json", "markers.json")
+        path = os.path.join(ROOT, "mushafs", mushaf, KFQC[mushaf], "json", "markers.json")
         by_page = collections.defaultdict(list)
         if os.path.exists(path):
             with open(path, encoding="utf-8") as fh:
@@ -92,7 +95,7 @@ def mark_metadata(text):
 
 
 def page_path(mushaf, page, kind="svg", ext="svg"):
-    return os.path.join(ROOT, "mushafs", mushaf, "kfqc", kind, "%03d.%s" % (page, ext))
+    return os.path.join(ROOT, "mushafs", mushaf, KFQC[mushaf], kind, "%03d.%s" % (page, ext))
 
 
 # --------------------------------------------------------------------------- per page
@@ -294,7 +297,7 @@ def audit_files(mushaf, page, text, polys):
     else:
         found.append(("JSONDIFF", "no json/%03d.json" % page))
 
-    br = os.path.join(ROOT, "mushafs", mushaf, "kfqc", "svg-br", "%03d.svg.br" % page)
+    br = os.path.join(ROOT, "mushafs", mushaf, KFQC[mushaf], "svg-br", "%03d.svg.br" % page)
     if not os.path.exists(br):
         found.append(("BRDIFF", "no svg-br/%03d.svg.br" % page))
     else:
@@ -307,7 +310,7 @@ def audit_files(mushaf, page, text, polys):
             found.append(("BRDIFF", "svg-br/%03d.svg.br is unreadable: %s" % (page, exc)))
 
     page_d = [p["d"].strip() for p in polys]
-    base = os.path.join(ROOT, "mushafs", mushaf, "kfqc")
+    base = os.path.join(ROOT, "mushafs", mushaf, KFQC[mushaf])
     for variant in sorted(os.listdir(os.path.join(base, "svg"))):
         if not re.fullmatch(r"%03d-surah\d+\.svg" % page, variant):
             continue
@@ -376,7 +379,7 @@ def audit_identity(mushaf, per_page, kufi):
 
 
 def audit_surah_json(mushaf, system, expected):
-    path = os.path.join(ROOT, "mushafs", mushaf, "kfqc", "json", "surah.json")
+    path = os.path.join(ROOT, "mushafs", mushaf, KFQC[mushaf], "json", "surah.json")
     if not os.path.exists(path):
         return [("SURAHJSON", "no surah.json")]
     with open(path, encoding="utf-8") as fh:
@@ -446,7 +449,7 @@ def main(argv=None):
     want_files = args.tier in ("all", "files")
 
     kufi = qiraahs_map.kufi_counts_from_surah_json(
-        os.path.join(ROOT, "mushafs", "hafs", "kfqc", "json", "surah.json"))
+        os.path.join(ROOT, "mushafs", "hafs", "kfqc-1441", "json", "surah.json"))
 
     from multiprocessing import Pool
     report, totals = {}, collections.Counter()

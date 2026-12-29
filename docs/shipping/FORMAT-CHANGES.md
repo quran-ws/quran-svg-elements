@@ -1,3 +1,22 @@
+# What changed in `FORMAT.md` — 2026-12-30, release 3.0.0
+
+**Breaking for consumers.** Every mushaf is now named `<riwayah>-kfqc-<year>`, and all
+mushafs ship in one format. `RELEASE-v3.0.0.md` maps the old paths to the new ones.
+
+| what | was | is |
+|---|---|---|
+| the mushafs | `hafs-kfgqpc`, `hafs-1405` | **`hafs-kfqc-1441`**, **`hafs-kfqc-1405`** |
+| `data-mushaf` on every page | `hafs-kfqc`, `hafs-1405` | `hafs-kfqc-1441`, `hafs-kfqc-1405` |
+| archives and their top folder | `quran-svg-elements-hafs-kfgqpc-…`, `…-hafs-1405-…` | `quran-svg-elements-hafs-kfqc-1441-…`, `…-hafs-kfqc-1405-…`; the folder has no level in its name |
+| CDN | `hafs-kfgqpc` at `<v>/words/`, `<v>/letters/` | every mushaf at `<v>/<mushaf>/<level>/` |
+| version `manifest.json` | `edition`, `base`, `levels` and `editions` | `base` and `editions` |
+| `VERSION.json` | differed between the mushafs; `compression` | the same keys for both, with `author`, `url` and `id`; no `compression`; `letters` holds `analyzer`, `analyzer_commit`, `analyzer_license`, `note` |
+| `hafs-kfqc-1405` pages | `data-weight`; no `ayah:x`/`ayah:y` | no `data-weight`; `ayah:x`/`ayah:y` on each marker |
+| `hafs-kfqc-1405` indexes | no `w` in `words.json`; no letter counts | `w`; `letters` and `letters_unsplit` as in 1441H |
+| schemas, `FORMAT.md`, `LICENSE`, `NOTICE.md` | one set for each mushaf | one set for all |
+
+---
+
 # What changed in `FORMAT.md` — 2026-09-08
 
 Two decisions by Abdullah about how a word is named, and one about where its

@@ -94,7 +94,7 @@ def _one(pg):
     sys.path.insert(0, TOOLS)
     import assign_words
     _, svg, _, _ = assign_words.assign_page(
-        "hafs/kfqc", pg, os.path.join(ROOT, ".cache", "words"))
+        "hafs/kfqc-1441", pg, os.path.join(ROOT, ".cache", "words"))
     return pg, check_svg(svg)
 
 

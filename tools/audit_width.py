@@ -45,7 +45,7 @@ MIN_OFF = 4.0
 def scan(pg):
     try:
         with contextlib.redirect_stdout(io.StringIO()):
-            aw.assign_page("hafs/kfqc", pg, os.path.join(ROOT, ".cache", "words"))
+            aw.assign_page("hafs/kfqc-1441", pg, os.path.join(ROOT, ".cache", "words"))
     except Exception:
         return pg, []
     q = aw.qcf_widths()

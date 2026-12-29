@@ -40,12 +40,15 @@ jobs:
           base="https://cdn.quran.ws/svg/elements/$VERSION"
           curl -fsS "$base/manifest.json" -o /tmp/v.json
 
-          # a page of each level of each edition: CORS must be present, and the bytes must match the
+          # a page of each level of each mushaf: CORS must be present, and the bytes must match the
           # manifest digest. The Origin header is required — R2 only emits the CORS headers in
           # response to one.
-          [ "$(jq -r '.levels|keys|join(" ")' /tmp/v.json)" = "letters words" ] || { echo "expected the levels words and letters"; exit 1; }
-          [ "$(jq -r .levels.words.base /tmp/v.json)" = "$base/words/" ] || { echo "hafs-kfgqpc has moved"; exit 1; }
-          jq -e '.editions["hafs-kfgqpc"].levels == .levels' /tmp/v.json >/dev/null || { echo "hafs-kfgqpc is named two ways"; exit 1; }
+          jq -e '.editions | length > 0' /tmp/v.json >/dev/null || { echo "the manifest names no mushaf"; exit 1; }
+          jq -e --arg base "$base" '.editions | to_entries | all(
+              (.key | test("^[a-z]+-kfqc-[0-9]{4}$"))
+              and ((.value.levels | keys) == ["letters", "words"])
+              and .value.base == "\($base)/\(.key)/")' /tmp/v.json >/dev/null \
+            || { echo "a mushaf is misnamed, misplaced or lacks a level"; exit 1; }
           n=0
           while read -r edition level at; do
             curl -fsS "${at}manifest.json" -o /tmp/m.json
@@ -58,7 +61,12 @@ jobs:
             n=$((n + $(jq '.files|length' /tmp/m.json)))
           done < <(jq -r '.editions|to_entries[]|.key as $e|.value.levels|to_entries[]|"\($e) \(.key) \(.value.base)"' /tmp/v.json)
 
-          got=$(curl -fsS "https://cdn.quran.ws/svg/elements/latest.json" | jq -r .version)
+          # latest.json is cached for up to five minutes, so an old answer is asked again.
+          for i in $(seq 1 14); do
+            got=$(curl -fsS "https://cdn.quran.ws/svg/elements/latest.json" | jq -r .version)
+            [ "$got" = "$VERSION" ] && break
+            sleep 30
+          done
           [ "$got" = "$VERSION" ] || { echo "latest.json names '$got', expected '$VERSION'"; exit 1; }
 
           echo "$n objects, digest and latest all ok"

@@ -103,7 +103,7 @@ def main(argv=None):
                  "defect the measure is crediting us for |" % kinds.get("we look right, confirm", 0))
     lines.append("")
     lines.append("Start the platform with `python3 tools/review_server.py`, then follow the "
-                 "links. Restart it and clear `.cache/words-svg/hafs-kfqc` after any "
+                 "links. Restart it and clear `.cache/words-svg/hafs-kfqc-1441` after any "
                  "pipeline change or it serves a stale build.")
     lines.append("")
     lines.append("## Pages, worst first")

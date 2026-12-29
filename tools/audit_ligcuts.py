@@ -255,7 +255,7 @@ def our_page(pg):
     """
     _load()
     with contextlib.redirect_stdout(io.StringIO()):
-        AW.assign_page("hafs/kfqc", pg, os.path.join(ROOT, ".cache", "words"))
+        AW.assign_page("hafs/kfqc-1441", pg, os.path.join(ROOT, ".cache", "words"))
     out = {}
     for w, atoms in CAP["a"]:
         if not w:

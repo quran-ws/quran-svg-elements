@@ -72,7 +72,7 @@ _DOTU = {"dot": 1, "two_dots": 2, "three_dots": 3, "two dots": 2, "three dots": 
 
 def our_medallions(pg):
     """Our ayah medallion centres, keyed by (surah, ayah) — the registration landmarks."""
-    f = os.path.join(ROOT, "mushafs", "hafs", "kfqc", "json", "%03d.json" % pg)
+    f = os.path.join(ROOT, "mushafs", "hafs", "kfqc-1441", "json", "%03d.json" % pg)
     if not os.path.exists(f):
         return {}
     out = {}
@@ -87,7 +87,7 @@ def our_medallions(pg):
 def ours(pg):
     """{(surah, ayah, pos): record} for one page, from the pipeline under test."""
     with contextlib.redirect_stdout(io.StringIO()):
-        aw.assign_page("hafs/kfqc", pg, os.path.join(ROOT, ".cache", "words"))
+        aw.assign_page("hafs/kfqc-1441", pg, os.path.join(ROOT, ".cache", "words"))
     out = {}
     for w, at in _cap["a"]:
         if not w:

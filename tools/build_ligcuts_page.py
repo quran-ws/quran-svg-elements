@@ -6,7 +6,7 @@ twice, ours on the left and MushafDatabase's on the right, with every ligature
 run in a different colour so the cut is visible at a glance. Marks are drawn in
 grey on both sides — the disagreement is always about LETTER ink.
 
-Ours comes from the cached page SVG (.cache/words-svg/hafs-kfqc), theirs from
+Ours comes from the cached page SVG (.cache/words-svg/hafs-kfqc-1441), theirs from
 the reference SVG. The cache is a SNAPSHOT: the header stamps when each side
 was written, and a row can only be as fresh as its cache file.
 
@@ -29,7 +29,7 @@ from collections import Counter, defaultdict
 
 ROOT = os.environ.get("QSVG_ROOT") or os.path.dirname(
     os.path.dirname(os.path.abspath(__file__)))
-CACHE = os.path.join(ROOT, ".cache", "words-svg", "hafs-kfqc")
+CACHE = os.path.join(ROOT, ".cache", "words-svg", "hafs-kfqc-1441")
 REF = os.path.expanduser(
     "~/Dev/github.com/AbdullahObaid/MushafDatabase-Ligature-Based-SVG/SVG V1.01")
 SRC = os.path.join(ROOT, "docs", "defects", "ligature_cuts.json")
@@ -53,7 +53,7 @@ def _build(pg):
     import assign_words as aw
     try:
         with contextlib.redirect_stdout(io.StringIO()):
-            return pg, aw.assign_page("hafs/kfqc", pg,
+            return pg, aw.assign_page("hafs/kfqc-1441", pg,
                                       os.path.join(ROOT, ".cache", "words"))[1]
     except Exception:
         return pg, ""

@@ -227,7 +227,7 @@ def budget_mismatches(words):
 # put.
 for _pg, (_name, _fn) in sorted(PAGE_CASES.items()):
     try:
-        _svg = aw.assign_page("hafs/kfqc", _pg, ROOT + "/.cache/words")[1]
+        _svg = aw.assign_page("hafs/kfqc-1441", _pg, ROOT + "/.cache/words")[1]
         _ok = _fn(_svg)
     except Exception:
         _ok = False
@@ -243,7 +243,7 @@ q = aw.qcf_widths()
 case_fail, mism, nwords, tot, nw, badw, pixfail = list(_PAGE_FAILS), 0, 0, 0.0, 0, 0, 0
 for pg in (1, 2, 3, 7, 17, 90, 133, 143, 200, 202, 205, 222, 249, 262, 273, 307, 453, 454, 540, 582, 583, 586, 590, 591, 600):
     try:
-        _, svg, report, cov = aw.assign_page("hafs/kfqc", pg, ROOT + "/.cache/words")
+        _, svg, report, cov = aw.assign_page("hafs/kfqc-1441", pg, ROOT + "/.cache/words")
     except Exception as e:
         print("PAGE %d CRASH: %s" % (pg, e))
         case_fail.append("crash-p%d" % pg)
@@ -288,7 +288,7 @@ for pg in (1, 2, 3, 7, 17, 90, 133, 143, 200, 202, 205, 222, 249, 262, 273, 307,
         from PIL import Image, ImageChops
         open(S + "/bpx.svg", "w").write(svg)
         subprocess.run(["rsvg-convert", "-w", "900", "-b", "white",
-                        ROOT + "/mushafs/hafs/kfqc/svg/%03d.svg" % pg,
+                        ROOT + "/mushafs/hafs/kfqc-1441/svg/%03d.svg" % pg,
                         "-o", S + "/bpx_a.png"], check=True)
         subprocess.run(["rsvg-convert", "-w", "900", "-b", "white",
                         S + "/bpx.svg", "-o", S + "/bpx_b.png"], check=True)

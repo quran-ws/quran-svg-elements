@@ -27,7 +27,7 @@ The names are being brought in line one layer at a time:
 |---|---|
 | the repository | `quran-svg-elements` |
 | the schema ids in every file | `quran-svg-elements/…` |
-| what `tools/build_bundle.py` produces | `quran-svg-elements-hafs-kfgqpc.tar.gz`, and the same name as the root directory inside the archive |
+| what `tools/build_bundle.py` produces | `quran-svg-elements-hafs-kfqc-1441.tar.gz`, and the same name as the root directory inside the archive |
 | **the asset published on v1.0.0 today** | **`quran-svg-hafs-kfgqpc.tar.gz`** — the old name, until the release is re-cut |
 
 The published asset is the last one left, and it changes when v1.0.0 is re-cut. Until then, the file to download from this repository is still `quran-svg-hafs-kfgqpc.tar.gz`; afterwards both the tarball and the directory it unpacks to say `quran-svg-elements-hafs-kfgqpc`, and this section can go.

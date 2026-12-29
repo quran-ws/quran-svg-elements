@@ -20,7 +20,7 @@ ROOT = os.environ.get("QSVG_ROOT") or os.path.dirname(
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 
 
-def stage_dir(edition="hafs/kfqc", profile="production", cache=None):
+def stage_dir(edition="hafs/kfqc-1441", profile="production", cache=None):
     cache = cache or os.path.join(ROOT, ".cache", "bundle-pages")
     return os.path.join(cache, "%s-%s" % (edition.replace("/", "-"), profile))
 
@@ -44,7 +44,7 @@ def _one(job):
     return page, None
 
 
-def emit(edition="hafs/kfqc", profile="production", first=1, last=604,
+def emit(edition="hafs/kfqc-1441", profile="production", first=1, last=604,
          jobs=32, cache=None, force=False, quiet=False):
     """Emit pages [first, last] and return the staging directory.
 
@@ -80,7 +80,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("first", nargs="?", type=int, default=1)
     ap.add_argument("last", nargs="?", type=int, default=604)
-    ap.add_argument("--edition", default="hafs/kfqc")
+    ap.add_argument("--edition", default="hafs/kfqc-1441")
     ap.add_argument("--profile", default="production",
                     choices=("production", "dev"))
     ap.add_argument("--jobs", type=int, default=32)

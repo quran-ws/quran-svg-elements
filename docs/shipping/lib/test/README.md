@@ -41,7 +41,7 @@ against a synthetic set served by a stub `fetch`, because no marker outline may 
 in this repository.
 
 Defaults point at this repository's own cache
-(`.cache/words-svg/hafs-kfqc/`) and an `atlas.json` beside this file — build one
+(`.cache/words-svg/hafs-kfqc-1441/`) and an `atlas.json` beside this file — build one
 with `python3 ../build-atlas.py <pages-dir> -o atlas.json`. Without it the atlas
 section fails and nothing else does.
 

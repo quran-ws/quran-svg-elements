@@ -21,7 +21,7 @@ id to keep in step.
 
     python3 tools/audit_segmentation.py [--svg]
 
-`--svg` reads the emitted pages in `.cache/words-svg/hafs-kfqc` instead of the
+`--svg` reads the emitted pages in `.cache/words-svg/hafs-kfqc-1441` instead of the
 word source, which proves the same thing about the artefact a consumer gets
 rather than about the pipeline's intent.
 """
@@ -42,7 +42,7 @@ _W = re.compile(r'<g class="word" data-word-key="(\d+):(\d+):(\d+)"'
 
 
 def ours_from_svg():
-    d = os.path.join(ROOT, ".cache", "words-svg", "hafs-kfqc")
+    d = os.path.join(ROOT, ".cache", "words-svg", "hafs-kfqc-1441")
     by = collections.defaultdict(dict)
     for pg in range(1, 605):
         f = os.path.join(d, "%03d.svg" % pg)
