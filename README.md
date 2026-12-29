@@ -15,7 +15,7 @@ Use it when your application needs interaction at word, letter or mark level, su
 | | |
 |---|---|
 | **Split into** | lines · ayahs · words · letters · marks |
-| **Split so far** | Hafs (KFGQPC), 604 pages |
+| **Split so far** | Hafs (KFGQPC), 604 pages, in two editions: 1441H and 1405H writing |
 | **Licence** | CC BY 4.0 (the work) · KFGQPC terms (the artwork) |
 
 ## Two bundles
@@ -43,6 +43,33 @@ The division into letters comes from DigitalKhatt's
 [medinamushafanalyzer](https://github.com/DigitalKhatt/medinamushafanalyzer)
 (MIT licence), joined onto these words. See `NOTICE.md`.
 
+## A second edition: hafs-1405
+
+`hafs-1405` is the Madinah mushaf in its 1405H writing, Hafs from Asim. Quran.ws
+traced it from a print scanned for this project. It is not the Complex's own
+vector file, and the Complex did not make or review it. It comes in one weight,
+Normal, with the same two bundles:
+
+```
+quran-svg-elements-hafs-1405-words.tar.gz
+quran-svg-elements-hafs-1405-letters.tar.gz
+```
+
+| | |
+|---|---|
+| pages | 604 |
+| surahs | 114 |
+| ayahs | 6,236 |
+| words | 77,432 |
+| letters (letter bundle) | 333,220 |
+| marks | 436,485 |
+| division marks | 199 |
+
+The words and their `data-word-key` are those of `hafs-kfgqpc`. The layout is
+not: 305 words are on another page, and 9,414 words are on another page or line.
+Do not use a page or line number of one edition with the other. See
+[what differs](docs/shipping/FORMAT.md#the-edition-hafs-1405).
+
 ## Thanks
 
 With gratitude to **Dr. Amine Anane** of [DigitalKhatt](https://digitalkhatt.org).
@@ -63,6 +90,16 @@ https://cdn.quran.ws/svg/elements/v2.0.0/words/pages/001.svg
 https://cdn.quran.ws/svg/elements/v2.0.0/words/index/by-page/001.json
 https://cdn.quran.ws/svg/elements/v2.0.0/letters/pages/001.svg
 ```
+
+`hafs-1405` has its own folder inside the version folder, with the same two
+levels. The paths of `hafs-kfgqpc` do not change.
+
+```
+https://cdn.quran.ws/svg/elements/<version>/hafs-1405/words/pages/001.svg
+https://cdn.quran.ws/svg/elements/<version>/hafs-1405/letters/pages/001.svg
+```
+
+The version's `manifest.json` names both editions under `editions`.
 
 From v2.0.0 a version folder holds one folder per level, `words/` and
 `letters/`. Versions up to v1.1.2 are word pages directly under the version
