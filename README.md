@@ -62,7 +62,7 @@ quran-svg-elements-hafs-1405-letters.tar.gz
 | ayahs | 6,236 |
 | words | 77,432 |
 | letters (letter bundle) | 333,220 |
-| marks | 436,485 |
+| marks (word bundle) | 436,485 |
 | division marks | 199 |
 
 The words and their `data-word-key` are those of `hafs-kfgqpc`. The layout is

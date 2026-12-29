@@ -61,7 +61,7 @@ documents disagree about `hafs-1405`, that file is right.
 
 It is the Madinah mushaf in its 1405H writing, Hafs from Asim, traced by
 Quran.ws from a print scanned for this project. It has one weight, Normal.
-It has 604 pages, 114 surahs, 6,236 ayahs, 77,432 words, 436,485 marks, 199
+It has 604 pages, 114 surahs, 6,236 ayahs, 77,432 words, 436,485 marks (word bundle), 199
 division marks and, in the letter bundle, 333,220 letters.
 
 | subject | `hafs-1405` |
