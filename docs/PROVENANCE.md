@@ -46,7 +46,8 @@ outside the words, the uncut paths verbatim, and the cut pieces within 1/8 unit 
 
 `hafs-kfqc-1405` is the Madinah mushaf in the writing of the 1405H edition: the mushaf written
 by the calligrapher Uthman Taha, which the review committee approved for printing on
-1 Jumada al-Ula 1405H. No vector files of it were published, so Quran.ws traced it:
+1 Jumada al-Ula 1405H. It is not among the page files that the
+Complex published for the 1441H edition, so Quran.ws traced it:
 
 1. a paper copy printed by the Complex in 1414H was scanned for this project; the scans are not
    published;
