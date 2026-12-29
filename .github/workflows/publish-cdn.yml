@@ -14,7 +14,7 @@ on:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     # The R2 credentials live in this environment, not in repo secrets, so only a run
     # started from a release — and approved — can reach them.
     environment: cdn
@@ -40,20 +40,23 @@ jobs:
           base="https://cdn.quran.ws/svg/elements/$VERSION"
           curl -fsS "$base/manifest.json" -o /tmp/v.json
 
-          # a page of each level: CORS must be present, and the bytes must match the manifest digest.
-          # The Origin header is required — R2 only emits the CORS headers in response to one.
+          # a page of each level of each edition: CORS must be present, and the bytes must match the
+          # manifest digest. The Origin header is required — R2 only emits the CORS headers in
+          # response to one.
+          [ "$(jq -r '.levels|keys|join(" ")' /tmp/v.json)" = "letters words" ] || { echo "expected the levels words and letters"; exit 1; }
+          [ "$(jq -r .levels.words.base /tmp/v.json)" = "$base/words/" ] || { echo "hafs-kfgqpc has moved"; exit 1; }
+          jq -e '.editions["hafs-kfgqpc"].levels == .levels' /tmp/v.json >/dev/null || { echo "hafs-kfgqpc is named two ways"; exit 1; }
           n=0
-          for level in $(jq -r '.levels|keys[]' /tmp/v.json); do
-            curl -fsS "$base/$level/manifest.json" -o /tmp/m.json
-            [ "$(jq -r .level /tmp/m.json)" = "$level" ] || { echo "$level manifest names another level"; exit 1; }
-            curl -fsS --compressed -H 'Origin: https://example.com' -o /tmp/p.svg -D /tmp/h "$base/$level/pages/001.svg"
+          while read -r edition level at; do
+            curl -fsS "${at}manifest.json" -o /tmp/m.json
+            [ "$(jq -r '.edition + " " + .level' /tmp/m.json)" = "$edition $level" ] || { echo "$edition $level manifest names another one"; exit 1; }
+            curl -fsS --compressed -H 'Origin: https://example.com' -o /tmp/p.svg -D /tmp/h "${at}pages/001.svg"
             grep -qi '^access-control-allow-origin' /tmp/h || { echo "no CORS header"; exit 1; }
             want=$(jq -r '.files[]|select(.name=="pages/001.svg")|.sha256' /tmp/m.json)
             got=$(sha256sum /tmp/p.svg | cut -d' ' -f1)
-            [ "$want" = "$got" ] || { echo "$level/pages/001.svg digest mismatch"; exit 1; }
+            [ "$want" = "$got" ] || { echo "$edition $level pages/001.svg digest mismatch"; exit 1; }
             n=$((n + $(jq '.files|length' /tmp/m.json)))
-          done
-          [ "$(jq -r '.levels|keys|join(" ")' /tmp/v.json)" = "letters words" ] || { echo "expected the levels words and letters"; exit 1; }
+          done < <(jq -r '.editions|to_entries[]|.key as $e|.value.levels|to_entries[]|"\($e) \(.key) \(.value.base)"' /tmp/v.json)
 
           got=$(curl -fsS "https://cdn.quran.ws/svg/elements/latest.json" | jq -r .version)
           [ "$got" = "$VERSION" ] || { echo "latest.json names '$got', expected '$VERSION'"; exit 1; }

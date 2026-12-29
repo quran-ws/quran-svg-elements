@@ -128,6 +128,30 @@ left ink undivided or unplaced, is ours and is listed in `schema/FORMAT.md`
 
 If you republish the letter bundle, please carry that line next to ours.
 
+## The edition `hafs-1405`
+
+This edition is the 1405H writing of the calligrapher Uthman Taha. Quran.ws
+traced it from a print scanned for this project. The outlines are not the
+Complex's own vector files.
+
+The page design and the writing drawn in `pages/` belong to the King Fahd
+Glorious Qurʾān Printing Complex. CC BY 4.0 covers only the work of Quran.ws:
+the structure, the labels, the indexes and the schemas. The terms of the Complex
+stated above apply.
+
+The text and the word numbering come from
+[quran-text](https://github.com/quran-ws/quran-text).
+
+The division into letters in this edition starts from the output of
+DigitalKhatt's `medinamushafanalyzer` (commit `056191f`, MIT licence). Quran.ws
+moved the cuts to fit these outlines and corrected cases by eye. If you
+republish the letter bundle, carry this line:
+
+    Letter division based on DigitalKhatt medinamushafanalyzer (commit 056191f),
+    MIT licence. https://github.com/DigitalKhatt/medinamushafanalyzer
+
+Each bundle carries its own `NOTICE.md` and `LICENSE`.
+
 ## Names, logos and marks
 
 These licences grant rights in data and content. They grant **no** right in our

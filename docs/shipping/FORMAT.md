@@ -52,6 +52,31 @@ than describing an ideal that does not exist.
 
 ---
 
+## The edition `hafs-1405`
+
+The rest of this document describes `hafs-kfgqpc`. A second edition,
+`hafs-1405`, has the same page structure, attributes and index files. Its own
+`schema/FORMAT.md`, inside each bundle, states the differences. Where the two
+documents disagree about `hafs-1405`, that file is right.
+
+It is the Madinah mushaf in its 1405H writing, Hafs from Asim, traced by
+Quran.ws from a print scanned for this project. It has one weight, Normal.
+It has 604 pages, 114 surahs, 6,236 ayahs, 77,432 words, 436,485 marks (word bundle), 199
+division marks and, in the letter bundle, 333,220 letters.
+
+| subject | `hafs-1405` |
+|---|---|
+| layout | The words and `data-word-key` are those of `hafs-kfgqpc`. 305 words are on another page, and 9,414 are on another page or line. |
+| pages 1 and 2 | Enlarged and centred. They have their own matrix. |
+| coordinates | `viewBox="0 0 345 550"` on every page. y points down inside the page group. |
+| ink | One colour, `#231f20`. |
+| not drawn | The page frame, page number, running heads and frames of the surah names. |
+| ayah marker | Black, after the 1405H print. |
+| basmalah | As printed, but in 110 surahs the end of the ra of ٱلرَّحْمَٰنِ is the one printed in surah 4. |
+| `fill-rule` | Most paths use `nonzero`. Read the attribute. |
+| `data-cut="1"` | Also in the word bundle, on 2,639 paths, where the ink of two pieces touches in the print. |
+| waqf signs | `waqf_mamnu` (ۙ) occurs, at 68 places. |
+
 ## 1. What these files are
 
 Each file is one printed page of the mushaf, as **vector outlines**, with the
