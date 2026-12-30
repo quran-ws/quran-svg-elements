@@ -133,7 +133,7 @@ def scan(pg):
     aw.rewrite = spy
     try:
         with contextlib.redirect_stdout(io.StringIO()):
-            aw.assign_page("hafs/kfqc-1441", pg, ROOT + "/.cache/words")
+            aw.assign_page("hafs/kfgqpc-1441", pg, ROOT + "/.cache/words")
     except Exception as e:
         return (pg, [("PAGE", "-", [("error", 0, 0)])])
     rows = []

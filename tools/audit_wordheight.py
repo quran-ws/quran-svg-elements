@@ -29,7 +29,7 @@ def scan_page(pg):
         return orig(page, assignment)
     aw.rewrite = spy
     try:
-        aw.assign_page("hafs/kfqc-1441", pg,
+        aw.assign_page("hafs/kfgqpc-1441", pg,
                        os.path.join(ROOT, ".cache", "words"))
     except Exception:
         return pg, [], []

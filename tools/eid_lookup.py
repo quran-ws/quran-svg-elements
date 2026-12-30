@@ -24,7 +24,7 @@ from add_line_structure import build_d  # noqa: E402
 def main():
     pg = int(sys.argv[1])
     eids = sys.argv[2:]
-    svg = open(os.path.join(ROOT, ".cache", "words-svg", "hafs-kfqc-1441",
+    svg = open(os.path.join(ROOT, ".cache", "words-svg", "hafs-kfgqpc-1441",
                             "%03d.svg" % pg), encoding="utf-8").read()
     want = {}
     for eid in eids:
@@ -47,7 +47,7 @@ def main():
     _o = aw.rewrite
     aw.rewrite = lambda p, a: (cap.__setitem__("a", a), _o(p, a))[1]
     try:
-        aw.assign_page("hafs/kfqc-1441", pg,
+        aw.assign_page("hafs/kfgqpc-1441", pg,
                        os.path.join(ROOT, ".cache", "words"))
     finally:
         aw.rewrite = _o

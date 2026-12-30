@@ -62,9 +62,9 @@ from audit_medallions import flatten, xform                      # noqa: E402
 from page import _matching_close                                 # noqa: E402
 from svg_lines import mul, parse_transform                        # noqa: E402
 
-# The quran-svg folder of each riwayah: kfqc-<year of the edition>.
-KFQC = {"hafs": "kfqc-1441", "warsh": "kfqc-1442", "shubah": "kfqc-1443",
-        "qalon": "kfqc-1443", "qalun": "kfqc-1443", "douri": "kfqc-1443", "duri": "kfqc-1443"}
+# The quran-svg folder of each riwayah: kfgqpc-<year of the edition>.
+PRINTS = {"hafs": "kfgqpc-1441", "warsh": "kfgqpc-1442", "shubah": "kfgqpc-1443",
+        "qalun": "kfgqpc-1443", "duri": "kfgqpc-1443"}
 ROOT = (os.environ.get("QSVG_ROOT")
         or os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -250,7 +250,7 @@ def main():
     skip = set(a.skip.split(",")) if a.skip else set()
     allrecs, changed_files = [], []
     for mu in mus:
-        d = os.path.join(ROOT, "mushafs", mu, KFQC[mu], "svg")
+        d = os.path.join(ROOT, "mushafs", mu, PRINTS[mu], "svg")
         if not os.path.isdir(d):
             print("== %-7s NOT CHECKED OUT (%s)" % (mu, d))
             continue

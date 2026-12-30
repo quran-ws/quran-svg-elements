@@ -290,7 +290,7 @@ def flag_records(recs):
 def page(pg):
     try:
         with contextlib.redirect_stdout(io.StringIO()):
-            _load_aw().assign_page("hafs/kfqc-1441", pg,
+            _load_aw().assign_page("hafs/kfgqpc-1441", pg,
                                    os.path.join(ROOT, ".cache", "words"))
     except Exception:
         return pg, [], Counter({"page-error": 1})

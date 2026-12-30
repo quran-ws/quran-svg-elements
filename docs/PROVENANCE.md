@@ -2,8 +2,8 @@
 
 | mushaf | source | made by |
 |---|---|---|
-| `hafs-kfqc-1441` | the Complex's vector files, 1441H | [decomposition](#from-the-complexs-files) |
-| `hafs-kfqc-1405` | a paper copy, scanned for this project | [tracing](#from-a-printed-copy) |
+| `hafs-kfgqpc-1441` | the Complex's vector files, 1441H | [decomposition](#from-the-complexs-files) |
+| `hafs-kfgqpc-1405` | a paper copy, scanned for this project | [tracing](#from-a-printed-copy) |
 
 "The Complex" is the King Fahd Glorious Qur'an Printing Complex in Madinah.
 
@@ -44,7 +44,7 @@ outside the words, the uncut paths verbatim, and the cut pieces within 1/8 unit 
 
 ## From a printed copy
 
-`hafs-kfqc-1405` is the Madinah mushaf in the writing of the 1405H edition: the mushaf written
+`hafs-kfgqpc-1405` is the Madinah mushaf in the writing of the 1405H edition: the mushaf written
 by the calligrapher Uthman Taha, which the review committee approved for printing on
 1 Jumada al-Ula 1405H. It is not among the page files that the
 Complex published for the 1441H edition, so Quran.ws traced it:
@@ -80,7 +80,7 @@ index fields. No path was drawn again: the path data of every page is that of 2.
 
 ## The signs repaired in 3.0.1
 
-In the paper copy of `hafs-kfqc-1405`, ink had filled small gaps in some signs, and the outlines
+In the paper copy of `hafs-kfgqpc-1405`, ink had filled small gaps in some signs, and the outlines
 followed it. 3.0.1 draws 996 signs again, on both levels: 457 hamzahs, 182 shaddahs, 156 pairs of
 dots, 126 groups of three dots, 53 tanwin al-damm signs, 15 small meems, 5 small waws, one sukun and
 one `hamzat_al_wasl`. Each takes the outline of a sound sign of the same print, near it in size and

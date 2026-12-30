@@ -545,7 +545,7 @@ Both +1 versus the session baseline; neither is explained.
   It serves a CACHED SVG per page, so after a pipeline change it keeps serving the
   previous build — which reads as the change having done nothing. The nav now carries
   **Rebuild this page** and **Rebuild all** (`GET /api/refresh[?page=N]`); use them, or
-  clear `.cache/words-svg/hafs-kfqc-1441`. It regenerates through a subprocess, so nothing in
+  clear `.cache/words-svg/hafs-kfgqpc-1441`. It regenerates through a subprocess, so nothing in
   the server process needs reloading.
 - **Everything Abdullah reports by eye goes in `docs/defects/reported.json`** with what
   it turned out to be and whether it is fixed — appended, never rewritten.
@@ -625,7 +625,7 @@ against the emitted pages.
 
 ```bash
 mkdir -p /tmp/serve && ln -s $PWD/docs/shipping/lib /tmp/serve/lib
-ln -s $PWD/.cache/words-svg/hafs-kfqc-1441 /tmp/serve/pages
+ln -s $PWD/.cache/words-svg/hafs-kfgqpc-1441 /tmp/serve/pages
 cp docs/shipping/lib/test/atlas.json /tmp/serve/
 (cd /tmp/serve && python3 -m http.server 8931)
 # open http://127.0.0.1:8931/lib/test/?pages=/pages/&atlas=/atlas.json&v=1
@@ -746,8 +746,8 @@ cp -R /tmp/ws/tools /tmp/ws/docs /tmp/ws/scratchpad /tmp/ws/CLAUDE.md .
 mkdir -p .cache && cp -R /tmp/ws/.cache/* .cache/
 
 # 3. add the per-line structure to the artwork (idempotent, ~3 min)
-python3 tools/add_line_structure.py --mushaf hafs/kfqc-1441 --jobs 3
-python3 tools/verify_render.py hafs/kfqc-1441     # expect 146 byte-identical, max alpha change 17/255
+python3 tools/add_line_structure.py --mushaf hafs/kfgqpc-1441 --jobs 3
+python3 tools/verify_render.py hafs/kfgqpc-1441     # expect 146 byte-identical, max alpha change 17/255
 
 # 4. the word cache comes from quran.com on first use and then persists
 python3 scratchpad/bench.py                  # expect SCORE 77, FAILURES none, pixelfail 0

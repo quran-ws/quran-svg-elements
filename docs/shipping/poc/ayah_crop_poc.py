@@ -43,7 +43,7 @@ except ImportError:
     brotli = None
 
 ROOT = os.environ.get("QSVG_ROOT", os.getcwd())
-SRC = os.path.join(ROOT, ".cache/words-svg/hafs-kfqc-1441")
+SRC = os.path.join(ROOT, ".cache/words-svg/hafs-kfgqpc-1441")
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
 NS = "{http://www.w3.org/2000/svg}"
 ET.register_namespace("", "http://www.w3.org/2000/svg")

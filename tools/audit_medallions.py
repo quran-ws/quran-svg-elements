@@ -44,7 +44,7 @@ from svg_lines import mul, parse_transform, subpaths, tokenize          # noqa: 
 
 ROOT = os.environ.get("QSVG_ROOT") or os.path.dirname(os.path.dirname(
     os.path.abspath(__file__)))
-EDITION = "hafs/kfqc-1441"
+EDITION = "hafs/kfgqpc-1441"
 
 MARK_BLOCK = '<g id="ayah_markers"'
 GROUP = re.compile(r"<g\b([^>]*)>((?:(?!</?g\b).)*)</g>", re.S)

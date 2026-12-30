@@ -71,7 +71,7 @@ def main():
             return orig(pg, assignment)
         aw.rewrite = spy
         try:
-            aw.assign_page("hafs/kfqc-1441", page, os.path.join(ROOT, ".cache", "words"))
+            aw.assign_page("hafs/kfgqpc-1441", page, os.path.join(ROOT, ".cache", "words"))
         finally:
             aw.rewrite = orig
         # eids are handed out in emission order, word by word

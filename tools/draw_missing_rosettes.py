@@ -40,9 +40,9 @@ import numpy as np
 from polygon_lib import (INKCOL, Z, ink_mask, line_grid, markers, read_page, recover_marks,
                          translation_fit, viewbox)
 
-# The quran-svg folder of each riwayah: kfqc-<year of the edition>.
-KFQC = {"hafs": "kfqc-1441", "warsh": "kfqc-1442", "shubah": "kfqc-1443",
-        "qalon": "kfqc-1443", "qalun": "kfqc-1443", "douri": "kfqc-1443", "duri": "kfqc-1443"}
+# The quran-svg folder of each riwayah: kfgqpc-<year of the edition>.
+PRINTS = {"hafs": "kfgqpc-1441", "warsh": "kfgqpc-1442", "shubah": "kfgqpc-1443",
+        "qalun": "kfgqpc-1443", "duri": "kfgqpc-1443"}
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MUSHAFS = ("duri", "hafs", "qalun", "shubah", "warsh")
 FIRST_PAGE, LAST_PAGE = 3, 604
@@ -102,7 +102,7 @@ def numeral_box(mask, bands, band, approx_x, box, reach=11.0, gap=1.6, z=Z):
 
 def missing_rosettes(mushaf, page, entries):
     """[(centre_x, centre_y)] for the ayah ends this page draws without a medallion."""
-    svg = os.path.join(ROOT, "mushafs", mushaf, KFQC[mushaf], "svg", "%03d.svg" % page)
+    svg = os.path.join(ROOT, "mushafs", mushaf, PRINTS[mushaf], "svg", "%03d.svg" % page)
     text, box, polys = read_page(svg)
     mk = markers(text)
     if len(mk) >= len(polys):
@@ -226,14 +226,14 @@ def main(argv=None):
 
     total = 0
     for mushaf in (args.mushaf.split(",") if args.mushaf else list(MUSHAFS)):
-        path = os.path.join(ROOT, "mushafs", mushaf, KFQC[mushaf], "json", "markers.json")
+        path = os.path.join(ROOT, "mushafs", mushaf, PRINTS[mushaf], "json", "markers.json")
         by_page = collections.defaultdict(list)
         if os.path.exists(path):
             with open(path, encoding="utf-8") as fh:
                 for entry in json.load(fh):
                     by_page[entry["page"]].append(entry)
         for page in range(FIRST_PAGE, LAST_PAGE + 1):
-            svg = os.path.join(ROOT, "mushafs", mushaf, KFQC[mushaf], "svg", "%03d.svg" % page)
+            svg = os.path.join(ROOT, "mushafs", mushaf, PRINTS[mushaf], "svg", "%03d.svg" % page)
             if not os.path.exists(svg):
                 continue
             text, box, centres, meta = missing_rosettes(mushaf, page, by_page.get(page, []))
@@ -248,7 +248,7 @@ def main(argv=None):
                 continue
             with open(svg, "w", encoding="utf-8") as fh:
                 fh.write(new_text)
-            br = os.path.join(ROOT, "mushafs", mushaf, KFQC[mushaf], "svg-br", "%03d.svg.br" % page)
+            br = os.path.join(ROOT, "mushafs", mushaf, PRINTS[mushaf], "svg-br", "%03d.svg.br" % page)
             with open(br, "wb") as fh:
                 fh.write(brotli.compress(new_text.encode("utf-8"), quality=BROTLI_QUALITY))
             for variant in sorted(os.listdir(os.path.dirname(svg))):
@@ -260,7 +260,7 @@ def main(argv=None):
                 vnew, _ = draw(vtext, centres, meta)
                 with open(vpath, "w", encoding="utf-8") as fh:
                     fh.write(vnew)
-                vbr = os.path.join(ROOT, "mushafs", mushaf, KFQC[mushaf], "svg-br",
+                vbr = os.path.join(ROOT, "mushafs", mushaf, PRINTS[mushaf], "svg-br",
                                    variant[:-4] + ".svg.br")
                 with open(vbr, "wb") as fh:
                     fh.write(brotli.compress(vnew.encode("utf-8"), quality=BROTLI_QUALITY))

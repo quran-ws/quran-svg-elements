@@ -52,8 +52,8 @@ ROOT = os.environ.get("QSVG_ROOT") or os.path.dirname(
 # the docs live in the pipeline repo, which is not necessarily QSVG_ROOT
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-EDITION = "hafs/kfqc-1441"
-EDITION_ID = "hafs-kfqc-1441"
+EDITION = "hafs/kfgqpc-1441"
+EDITION_ID = "hafs-kfgqpc-1441"
 # The bundle is named after the repository it comes from. It used to be
 # "quran-svg-" + EDITION_ID, which named a DIFFERENT repository:
 # quran-ws/quran-svg publishes whole muṣḥafs addressable at ayah level and
@@ -670,6 +670,8 @@ BUNDLE_COVERAGE = {
     "index/":        "CC BY 4.0",
     "schema/":       "CC BY 4.0",
     "lib/":          "MIT",
+    "ABOUT.txt":     "CC BY 4.0",
+    "mushaf.json":   "CC BY 4.0",
     "VERSION.json":  "CC BY 4.0",
     "CHECKSUMS.txt": "CC BY 4.0",
     "README.md":     "CC BY 4.0",
@@ -863,7 +865,7 @@ def build(out_root, *, profile="production", jobs=32, gzip_pages=True,
     say("3/7 building indexes…")
     manifest = json.load(open(
         os.path.join(ROOT, ".cache", "schema",
-                     "edition-hafs-kfqc-1441.json"), encoding="utf-8"))
+                     "edition-hafs-kfgqpc-1441.json"), encoding="utf-8"))
     counts = build_indexes(bundle, recs, manifest)
 
     # ---- 4. schema + docs ---------------------------------------------

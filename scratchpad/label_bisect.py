@@ -10,7 +10,7 @@ PAGES=[3,20,44,99,127,130,200,286,350,400,500]
 def measure():
     aw=AM._load()
     aw._SHAPE_LABELS=None                      # force the table to be re-read
-    shutil.rmtree(ROOT+"/.cache/words-svg/hafs-kfqc-1441", ignore_errors=True)
+    shutil.rmtree(ROOT+"/.cache/words-svg/hafs-kfgqpc-1441", ignore_errors=True)
     tot=hz=0
     for pg in PAGES:
         _,rows=AM.scan(pg)

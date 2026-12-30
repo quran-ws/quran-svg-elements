@@ -16,8 +16,8 @@ Use it when your application needs interaction at word, letter or mark level, su
 
 | Madinah Mushaf | Print | Name |
 |---|---|---|
-| Hafs from Asim | 1441H | `hafs-kfqc-1441` |
-| Hafs from Asim | 1405H | `hafs-kfqc-1405` |
+| Hafs from Asim | 1441H | `hafs-kfgqpc-1441` |
+| Hafs from Asim | 1405H | `hafs-kfgqpc-1405` |
 
 All mushafs have 604 pages and the same files in the same format, at two levels:
 
@@ -30,8 +30,8 @@ All mushafs have 604 pages and the same files in the same format, at two levels:
 
 ```sh
 # one page and its words
-curl --compressed -O https://cdn.quran.ws/svg/elements/v3.0.1/hafs-kfqc-1441/words/pages/001.svg
-curl --compressed -O https://cdn.quran.ws/svg/elements/v3.0.1/hafs-kfqc-1441/words/index/by-page/001.json
+curl --compressed -O https://cdn.quran.ws/svg/elements/v4.0.0/hafs-kfgqpc-1441/words/pages/001.svg
+curl --compressed -O https://cdn.quran.ws/svg/elements/v4.0.0/hafs-kfgqpc-1441/words/index/by-page/001.json
 ```
 
 Whole mushafs are in the [releases](https://github.com/quran-ws/quran-svg-elements/releases/latest).
@@ -52,8 +52,8 @@ and `level` to `words` or `letters`.
   g.word.on path { fill: #b7791f }
 </style>
 <script type="module">
-  const mushaf = 'hafs-kfqc-1441', level = 'words', page = '003'
-  const base = `https://cdn.quran.ws/svg/elements/v3.0.1/${mushaf}/${level}`
+  const mushaf = 'hafs-kfgqpc-1441', level = 'words', page = '003'
+  const base = `https://cdn.quran.ws/svg/elements/v4.0.0/${mushaf}/${level}`
   const box = document.querySelector('#page')
   box.innerHTML = await (await fetch(`${base}/pages/${page}.svg`)).text()
   box.addEventListener('click', (event) => {
@@ -72,7 +72,7 @@ and `level` to `words` or `letters`.
 - [Getting the files](docs/GETTING-THE-FILES.md): CDN and releases
 - [Format](docs/shipping/FORMAT.md)
 - [Where each mushaf came from and how it was made](docs/PROVENANCE.md)
-- [Old and new names and paths](docs/shipping/RELEASE-v3.0.0.md#old-and-new-paths)
+- [Old and new names and paths](docs/shipping/RELEASE-v4.0.0.md)
 
 ## Licence
 

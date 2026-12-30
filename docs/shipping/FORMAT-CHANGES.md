@@ -1,3 +1,11 @@
+# What changed in `FORMAT.md` — 2026-12-31, release 4.0.0
+
+**Breaking for consumers.** The mushafs are `hafs-kfgqpc-1441` and `hafs-kfgqpc-1405`, the names of
+quran-text, in paths, archives, `data-mushaf`, `edition` and `dc:identifier`. `mushaf.json` is new in
+every bundle. [`RELEASE-v4.0.0.md`](RELEASE-v4.0.0.md) lists it all.
+
+---
+
 # What changed in `FORMAT.md` — 2026-12-30, release 3.0.0
 
 **Breaking for consumers.** Every mushaf is now named `<riwayah>-kfqc-<year>`, and all

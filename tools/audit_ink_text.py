@@ -24,7 +24,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 from audit_marks import TEXT_WANT  # the one code-point table, not a second copy
 
-PAGES = os.path.join(ROOT, ".cache", "words-svg", "hafs-kfqc-1441")
+PAGES = os.path.join(ROOT, ".cache", "words-svg", "hafs-kfgqpc-1441")
 FONT = os.path.join(ROOT, ".cache", "fonts", "UthmanicHafs-v-3.0.ttf")
 
 # Three texts, and it matters which KFGQPC release is meant. `data-qpc` in the

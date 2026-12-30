@@ -149,7 +149,7 @@ def our_contours(pg):
     """
     _load()
     with contextlib.redirect_stdout(io.StringIO()):
-        AW.assign_page("hafs/kfqc-1441", pg, os.path.join(ROOT, ".cache", "words"))
+        AW.assign_page("hafs/kfgqpc-1441", pg, os.path.join(ROOT, ".cache", "words"))
     paths = CAP["page"].paths
     out = []
     seen = set()

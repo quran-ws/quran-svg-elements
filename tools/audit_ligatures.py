@@ -52,7 +52,7 @@ def page(pg):
     _load()
     try:
         with contextlib.redirect_stdout(io.StringIO()):
-            AW.assign_page("hafs/kfqc-1441", pg, os.path.join(ROOT, ".cache", "words"))
+            AW.assign_page("hafs/kfgqpc-1441", pg, os.path.join(ROOT, ".cache", "words"))
     except Exception as exc:
         return pg, [], Counter({"page-error": 1})
 

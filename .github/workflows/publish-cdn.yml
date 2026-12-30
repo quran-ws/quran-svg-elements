@@ -45,7 +45,7 @@ jobs:
           # response to one.
           jq -e '.editions | length > 0' /tmp/v.json >/dev/null || { echo "the manifest names no mushaf"; exit 1; }
           jq -e --arg base "$base" '.editions | to_entries | all(
-              (.key | test("^[a-z]+-kfqc-[0-9]{4}$"))
+              (.key | test("^[a-z]+-kfgqpc-[0-9]{4}$"))
               and ((.value.levels | keys) == ["letters", "words"])
               and .value.base == "\($base)/\(.key)/")' /tmp/v.json >/dev/null \
             || { echo "a mushaf is misnamed, misplaced or lacks a level"; exit 1; }

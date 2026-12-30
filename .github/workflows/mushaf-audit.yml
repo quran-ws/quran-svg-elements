@@ -1,7 +1,7 @@
 # Does every word hold the marks its text spells? Asked of all 604 pages.
 #
 # terminology.yml is the gate that needs nothing but this repository. This one
-# needs the page artwork — 494 MB of hafs/kfqc-1441 from quranpedia/quran-svg, pinned
+# needs the page artwork — 494 MB of hafs/kfgqpc-1441 from quranpedia/quran-svg, pinned
 # at v1.1.1 (3ff27b46) — so it was left as a local command for a long time, and that is
 # exactly how p540 shipped broken in v1.0.1: `tools/audit_marks.py` flags that
 # page in three places, and nobody ran it. A gate that lives only in a README is
@@ -68,13 +68,13 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ env.ARTWORK }}
-          key: artwork-${{ env.ARTWORK_COMMIT }}-${{ hashFiles('tools/add_line_structure.py', 'tools/svg_lines.py') }}
+          key: artwork-kfgqpc-${{ env.ARTWORK_COMMIT }}-${{ hashFiles('tools/add_line_structure.py', 'tools/svg_lines.py') }}
 
       - name: Fetch the artwork and add the per-line structure
         if: steps.artwork-cache.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
-          # Only hafs/kfqc-1441 is decomposed here; the other four mushafs are a
+          # Only hafs/kfgqpc-1441 is decomposed here; the other four mushafs are a
           # different print and would quadruple the download for nothing.
           git clone --filter=blob:none --no-checkout --depth 1 \
             https://github.com/quranpedia/quran-svg.git "$ARTWORK"
@@ -84,10 +84,10 @@ jobs:
           git fetch --depth 1 origin "$ARTWORK_COMMIT"
           git checkout "$ARTWORK_COMMIT"
           # The pinned v1.1.1 still names the folder without its year.
-          mv mushafs/hafs/kfqc mushafs/hafs/kfqc-1441
+          mv mushafs/hafs/kfqc mushafs/hafs/kfgqpc-1441
           ln -sfn "$GITHUB_WORKSPACE/tools" tools
           ln -sfn "$GITHUB_WORKSPACE/.cache" .cache
-          python3 tools/add_line_structure.py --mushaf hafs/kfqc-1441 --jobs 4
+          python3 tools/add_line_structure.py --mushaf hafs/kfgqpc-1441 --jobs 4
 
       - name: Relink the working set into the cached artwork
         run: |
