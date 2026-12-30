@@ -77,3 +77,13 @@ them all. It does not see differences in stroke width or edges finer than about 
 The pages of 2.1.0 were packaged again with the new names and one set of documents, schemas and
 index fields. No path was drawn again: the path data of every page is that of 2.1.0.
 [What changed](shipping/RELEASE-v3.0.0.md).
+
+## The signs repaired in 3.0.1
+
+In the paper copy of `hafs-kfqc-1405`, ink had filled small gaps in some signs, and the outlines
+followed it. 3.0.1 draws 996 signs again, on both levels: 457 hamzahs, 182 shaddahs, 156 pairs of
+dots, 126 groups of three dots, 53 tanwin al-damm signs, 15 small meems, 5 small waws, one sukun and
+one `hamzat_al_wasl`. Each takes the outline of a sound sign of the same print, near it in size and
+shape, at the same place; where a hamzah touches its letter, the join is kept as printed.
+No other outline changes. The boxes of the words in `index/by-page/` follow the new outlines; the
+largest change is 0.47 units of the page.

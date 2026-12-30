@@ -30,8 +30,8 @@ All mushafs have 604 pages and the same files in the same format, at two levels:
 
 ```sh
 # one page and its words
-curl --compressed -O https://cdn.quran.ws/svg/elements/v3.0.0/hafs-kfqc-1441/words/pages/001.svg
-curl --compressed -O https://cdn.quran.ws/svg/elements/v3.0.0/hafs-kfqc-1441/words/index/by-page/001.json
+curl --compressed -O https://cdn.quran.ws/svg/elements/v3.0.1/hafs-kfqc-1441/words/pages/001.svg
+curl --compressed -O https://cdn.quran.ws/svg/elements/v3.0.1/hafs-kfqc-1441/words/index/by-page/001.json
 ```
 
 Whole mushafs are in the [releases](https://github.com/quran-ws/quran-svg-elements/releases/latest).
@@ -53,7 +53,7 @@ and `level` to `words` or `letters`.
 </style>
 <script type="module">
   const mushaf = 'hafs-kfqc-1441', level = 'words', page = '003'
-  const base = `https://cdn.quran.ws/svg/elements/v3.0.0/${mushaf}/${level}`
+  const base = `https://cdn.quran.ws/svg/elements/v3.0.1/${mushaf}/${level}`
   const box = document.querySelector('#page')
   box.innerHTML = await (await fetch(`${base}/pages/${page}.svg`)).text()
   box.addEventListener('click', (event) => {
