@@ -670,6 +670,8 @@ BUNDLE_COVERAGE = {
     "index/":        "CC BY 4.0",
     "schema/":       "CC BY 4.0",
     "lib/":          "MIT",
+    "ABOUT.txt":     "CC BY 4.0",
+    "mushaf.json":   "CC BY 4.0",
     "VERSION.json":  "CC BY 4.0",
     "CHECKSUMS.txt": "CC BY 4.0",
     "README.md":     "CC BY 4.0",

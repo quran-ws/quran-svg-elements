@@ -11,7 +11,9 @@ Reads the archive of a bundle and writes quran-svg-elements-<mushaf>-<level>.tar
 - every identifier names the given version;
 - mushaf.json (from mushafs/<mushaf>.json) says which mushaf it is, and VERSION.json has the
   same names, publisher and year;
-- NOTICE.md, LICENSE and schema/FORMAT.md are the ones of this checkout;
+- NOTICE.md and schema/FORMAT.md are the ones of this checkout, and ABOUT.txt is written again;
+- LICENSE, README.md and schema/version.schema.json name the new file and the new fields. LICENSE is
+  otherwise the one of the bundle: it describes the bundle, and the one of this repository does not;
 - CHECKSUMS.txt is written again.
 
 It stops if a page or an index differs in anything but the name and the version. The same input
@@ -21,9 +23,34 @@ import argparse, gzip, hashlib, io, json, re, sys, tarfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FROM_REPO = {"NOTICE.md": "NOTICE.md", "LICENSE": "LICENSE", "schema/FORMAT.md": "docs/shipping/FORMAT.md"}
+FROM_REPO = {"NOTICE.md": "NOTICE.md", "schema/FORMAT.md": "docs/shipping/FORMAT.md"}
 NAMES = ("name_en", "name_ar", "riwayah", "qiraah", "publisher", "publisher_name_en", "publisher_name_ar",
          "year_hijri", "calligrapher")
+
+
+ABOUT = """{name_en}
+{name_ar}
+
+Author of this digital edition: Quran.ws (https://quran.ws)
+Publisher of the mushaf: {publisher_name_en}
+Calligraphy: {calligrapher}
+Source: {source}
+Pages: {page_count}. Ayahs: {ayah_count}.
+File: {file}.tar.gz
+Identifier: quran.ws:{file}:{version}
+
+This file is part of an edition by Quran.ws. The newest version is at https://quran.ws
+"""
+
+
+def put(files, path, anchor, line):
+    """Add a line before the anchor, which must be there once. A line already there stays."""
+    text = files[path].decode()
+    if line in text:
+        return
+    if text.count(anchor) != 1:
+        sys.exit(f"{path}: {anchor!r} occurs {text.count(anchor)} times, not once")
+    files[path] = text.replace(anchor, line + anchor).encode()
 
 
 def main():
@@ -68,6 +95,13 @@ def main():
         new[path] = out
     for path, source in FROM_REPO.items():
         new[path] = (ROOT / source).read_bytes()
+    put(new, "LICENSE", "  CHECKSUMS.txt  CC BY 4.0\n", "  ABOUT.txt      CC BY 4.0\n")
+    put(new, "LICENSE", "  pages/         CC BY 4.0 for the decomposition", "  mushaf.json    CC BY 4.0\n")
+    put(new, "README.md", "| `VERSION.json` |", "| `mushaf.json` | which mushaf this is: names, riwayah, publisher, year, counts, source |\n")
+    new["ABOUT.txt"] = ABOUT.format(**record, file=name).encode()
+    schema = json.loads(new["schema/version.schema.json"])
+    schema["properties"].update({k: {"type": "integer" if k == "year_hijri" else "string"} for k in (*NAMES, "version")})
+    new["schema/version.schema.json"] = json.dumps(schema, sort_keys=True, separators=(",", ":")).encode()
     version = json.loads(new["VERSION.json"])
     version.update({k: record[k] for k in NAMES}, version=args.version)
     new["VERSION.json"] = json.dumps(version, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
