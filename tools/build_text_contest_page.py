@@ -23,7 +23,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 QROOT = os.environ.get("QSVG_ROOT", ROOT)
-CACHE = os.path.join(QROOT, ".cache", "words-svg", "hafs-kfqc-1441")
+CACHE = os.path.join(QROOT, ".cache", "words-svg", "hafs-kfgqpc-1441")
 LIB = os.path.join(QROOT, ".cache", "word_by_word_translation", "hafs.json")
 REF = os.path.join(ROOT, "MushafDatabase-Ligature-Based-SVG", "SVG V1.01")
 OUT = os.path.join(ROOT, "docs", "defects", "text_contest.html")

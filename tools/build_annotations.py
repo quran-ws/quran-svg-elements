@@ -82,7 +82,7 @@ def build_page(pg):
     try:
         with contextlib.redirect_stdout(io.StringIO()):
             _, svg, _, _ = aw.assign_page(
-                "hafs/kfqc-1441", pg, os.path.join(ROOT, ".cache", "words"))
+                "hafs/kfgqpc-1441", pg, os.path.join(ROOT, ".cache", "words"))
     finally:
         aw.rewrite = real
         os.environ.pop("QSVG_EIDMAP", None)
@@ -256,7 +256,7 @@ def build_page(pg):
 
     return {
         "schema": "annotations", "version": VERSION,
-        "edition": "hafs-kfqc-1441", "page": pg,
+        "edition": "hafs-kfgqpc-1441", "page": pg,
         "surahs": surahs,
         "divisions_starting_here": divisions,
         "ayahs": ayah_recs,

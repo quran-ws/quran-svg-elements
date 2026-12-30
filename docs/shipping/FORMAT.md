@@ -7,19 +7,20 @@ One format for every mushaf. Each has 604 pages, 77,432 words, 6,236 ayahs and
 
 | name | mushaf |
 |---|---|
-| `hafs-kfqc-1441` | the KFGQPC Madani mushaf, V4 1441H print |
-| `hafs-kfqc-1405` | the KFGQPC Madani mushaf in its 1405H writing |
+| `hafs-kfgqpc-1441` | the KFGQPC Madani mushaf, V4 1441H print |
+| `hafs-kfgqpc-1405` | the KFGQPC Madani mushaf in its 1405H writing |
 
 Examples, page numbers and counts in this document were measured on
-`hafs-kfqc-1441` unless a line names another mushaf. [The mushafs](#the-mushafs)
+`hafs-kfgqpc-1441` unless a line names another mushaf. [The mushafs](#the-mushafs)
 lists where the prints differ.
 
 This document ships with the files. Everything in it was verified against the
 real build. Where the files are inconsistent, this document says so (§10) rather
 than describing an ideal that does not exist.
 
-> **Release 3.0.0** names the mushafs `hafs-kfqc-1441` and `hafs-kfqc-1405` and
-> ships both in this one format (`RELEASE-v3.0.0.md`). The schema versions are
+> **Release 4.0.0** names the mushafs `hafs-kfgqpc-1441` and `hafs-kfgqpc-1405`, as
+> quran-text does, and adds `mushaf.json`, which says which mushaf a bundle holds
+> (`RELEASE-v4.0.0.md`). Release 3.0.0 put both in this one format. The schema versions are
 > unchanged.
 >
 > **Status.** Build of **2026-11-22**, release **2.0.0**. It is published as
@@ -70,7 +71,7 @@ than describing an ideal that does not exist.
 The structure, the attributes, the index files and the schemas are the same.
 These are facts of each print and of how its outlines were made.
 
-| subject | `hafs-kfqc-1441` | `hafs-kfqc-1405` |
+| subject | `hafs-kfgqpc-1441` | `hafs-kfgqpc-1405` |
 |---|---|---|
 | outlines | the Complex's vector files | traced by Quran.ws from a copy printed in 1414H |
 | page and line breaks | its own | its own: against 1441H, 305 words are on another page, and 9,414 on another page or line |
@@ -102,8 +103,8 @@ ink semantically decomposed:
   drawn from a closed vocabulary of 35 emitted names (§8).
 
 The decomposition regroups ink, it never moves or redraws it. The pages of
-`hafs-kfqc-1441` are **pixel-identical to the original print artwork**; those of
-`hafs-kfqc-1405` are traced from a scan (§10.11).
+`hafs-kfgqpc-1441` are **pixel-identical to the original print artwork**; those of
+`hafs-kfgqpc-1405` are traced from a scan (§10.11).
 
 ### What these files are NOT
 
@@ -576,14 +577,14 @@ Every marker group has both.
 | `data-mark-family` | **token list** — `diacritic` · `dots` · `tanwin` · `waqf` · `sifr` · `sajdah` · `reading_sign` | **Space-separated, like `class` — match with `~=`, not `=`.** See below. Only on marks that have a family. **Derivable from `schema/mark-taxonomy.json`** — prefer the registry, which also covers `small_noon` (§10.5). |
 | `data-element-id` | `e1`, `e2`, … | On every word and standalone ink path. **Dev profile only.** Not stable across builds. Never key on it. Unique within a page. Only on word/standalone ink — never on marker, header or polygon paths. |
 | `data-sig` | 16 hex | On the same paths. **Dev profile only.** Outline shape signature used by the review loop. **Not an identity** — §8.5. |
-| `data-cut` | `1` | **Letter bundle, and in `hafs-kfqc-1405` the word bundle too.** The outline is a **piece cut from one of the artwork's contours**, not a contour the designer drew. Its points are written at up to six decimals (§5.2's three-decimal rule is about the designer's numbers). §6.9. |
+| `data-cut` | `1` | **Letter bundle, and in `hafs-kfgqpc-1405` the word bundle too.** The outline is a **piece cut from one of the artwork's contours**, not a contour the designer drew. Its points are written at up to six decimals (§5.2's three-decimal rule is about the designer's numbers). §6.9. |
 | `data-at` | integer | **Letter bundle only**, on mark paths and on body paths that keep their `data-mark`: the code-point offset, in the word's `qpc` text, of the character this path draws (a dot points at its letter). Not every mark path carries one — §10.10. |
 | `data-form` | `staggered` · `stacked` | Only on the `tanwin` family: how the pair of strokes is drawn. |
 | `data-iqlab` | `iq-<surah>-<ayah>-<word>` | Links a harakah to its small meem at an iqlab site. **Incomplete — §10.4.** |
 | `data-pair` | `mnq-<surah>-<ayah>-<n>` | Links the two halves of a muʿānaqah (§9.3). |
 | `data-standalone` | `1` | Marks that belong to no word: the hizb rosettes and the sajdah paths. **Letter bundle: the sajdah paths only**; the hizb paths are there without the attribute. |
 | `data-ayah-key` | `surah:ayah` | On those same standalone paths. |
-| `fill` / `fill-rule` | `#231f20` / `evenodd` | On all ink. Every ink path in the mushaf is the same colour. In `hafs-kfqc-1405` most paths use `nonzero`, because some traced outlines overlap themselves and a cut piece can carry a narrow strip inside its neighbour's ink. Read the attribute. |
+| `fill` / `fill-rule` | `#231f20` / `evenodd` | On all ink. Every ink path in the mushaf is the same colour. In `hafs-kfgqpc-1405` most paths use `nonzero`, because some traced outlines overlap themselves and a cut piece can carry a narrow strip inside its neighbour's ink. Read the attribute. |
 
 `data-mark-family` is present in **both** profiles. `data-element-id` and
 `data-sig` exist for the review loop and are in the **dev profile only**: the
@@ -610,7 +611,7 @@ Every page states which mushaf it belongs to, so a file downloaded on its own is
 self-describing:
 
 ```xml
-<svg data-mushaf="hafs-kfqc-1441" data-qiraah="asim" data-riwayah="hafs"
+<svg data-mushaf="hafs-kfgqpc-1441" data-qiraah="asim" data-riwayah="hafs"
      data-edition="kfgqpc-1441"
      data-riwayah-name-ar="حفص عن عاصم" data-riwayah-name-en="Hafs 'an Asim"
      data-ayah-numbering="kufi" data-ayah-total="6236"
@@ -1444,7 +1445,7 @@ inside a connecting stroke is a convention of the tool, not a fact of the print.
   holds a letter's ink in the word bundle, no letter group of the right word
   can hold it either.
 
-### 10.11 Traced outlines (`hafs-kfqc-1405`)
+### 10.11 Traced outlines (`hafs-kfgqpc-1405`)
 
 - **A computer compared all 604 pages with the scanned print.** It finds letters
   and marks that are missing, added or hollow. It does not see differences in

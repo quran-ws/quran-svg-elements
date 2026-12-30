@@ -14,7 +14,7 @@ import glob, html, json, os, re
 from collections import Counter, defaultdict
 
 ROOT = os.environ.get("QSVG_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CACHE = os.path.join(ROOT, ".cache", "words-svg", "hafs-kfqc-1441")
+CACHE = os.path.join(ROOT, ".cache", "words-svg", "hafs-kfgqpc-1441")
 
 FAMS = ["fathah", "kasrah", "tanwin_al_fath", "tanwin_al_kasr", "dammah", "tanwin_al_damm",
         "sukun", "shaddah", "hamzah", "maddah", "hamzat_al_wasl", "omitted_alif",

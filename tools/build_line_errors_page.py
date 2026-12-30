@@ -98,7 +98,7 @@ def main():
         keys = [k for k in keys if k and re.match(r"^\d+:\d+:\d+$", k)]
         # WITH overrides (today's build)
         _, svg_on, _, _ = aw.assign_page(
-            "hafs/kfqc-1441", pg, os.path.join(ROOT, ".cache", "words"))
+            "hafs/kfgqpc-1441", pg, os.path.join(ROOT, ".cache", "words"))
         # WITHOUT this page's overrides
         alt = {k: v for k, v in ov_all.items() if k != str(pg)}
         tf = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
@@ -107,7 +107,7 @@ def main():
         os.environ["QSVG_OVR"] = tf.name
         try:
             _, svg_off, _, _ = aw.assign_page(
-                "hafs/kfqc-1441", pg, os.path.join(ROOT, ".cache", "words"))
+                "hafs/kfgqpc-1441", pg, os.path.join(ROOT, ".cache", "words"))
         finally:
             os.environ.pop("QSVG_OVR", None)
             os.unlink(tf.name)

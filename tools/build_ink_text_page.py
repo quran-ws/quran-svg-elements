@@ -23,7 +23,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 QROOT = os.environ.get("QSVG_ROOT", ROOT)
-CACHE = os.path.join(QROOT, ".cache", "words-svg", "hafs-kfqc-1441")
+CACHE = os.path.join(QROOT, ".cache", "words-svg", "hafs-kfgqpc-1441")
 ROWS = os.path.join(ROOT, "docs", "defects", "ink_vs_text.json")
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 FONT = os.path.join(QROOT, ".cache", "fonts", "UthmanicHafs-v-3.0.ttf")

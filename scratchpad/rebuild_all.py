@@ -15,7 +15,7 @@ TOOL = os.path.join(ROOT, "tools", "assign_words.py")
 
 
 def one(pg):
-    r = subprocess.run([sys.executable, TOOL, "hafs/kfqc-1441", str(pg)],
+    r = subprocess.run([sys.executable, TOOL, "hafs/kfgqpc-1441", str(pg)],
                        capture_output=True, text=True)
     return pg, r.returncode, (r.stderr or "")[-400:]
 

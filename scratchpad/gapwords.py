@@ -16,7 +16,7 @@ AW.rewrite = lambda p, a: (CAP.__setitem__("a", a), _o(p, a))[1]
 def page(pg):
     try:
         with contextlib.redirect_stdout(io.StringIO()):
-            AW.assign_page("hafs/kfqc-1441", pg, os.path.join(ROOT, ".cache", "words"))
+            AW.assign_page("hafs/kfgqpc-1441", pg, os.path.join(ROOT, ".cache", "words"))
     except Exception as e:
         return pg, [], []
     piece, dots = [], []

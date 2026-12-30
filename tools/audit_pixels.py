@@ -32,7 +32,7 @@ def _diff_at(pg, svg_path, width):
     with tempfile.TemporaryDirectory() as td:
         pa, pb = os.path.join(td, "a.png"), os.path.join(td, "b.png")
         subprocess.run(["rsvg-convert", "-w", str(width), "-b", "white",
-                        ROOT + "/mushafs/hafs/kfqc-1441/svg/%03d.svg" % pg, "-o", pa],
+                        ROOT + "/mushafs/hafs/kfgqpc-1441/svg/%03d.svg" % pg, "-o", pa],
                        check=True)
         subprocess.run(["rsvg-convert", "-w", str(width), "-b", "white",
                         svg_path, "-o", pb], check=True)
@@ -50,7 +50,7 @@ def contour_conservation(pg, svg):
     contour conserves its body and is the raster check's job."""
     import re as _re
     from collections import Counter as _C
-    orig = open(ROOT + "/mushafs/hafs/kfqc-1441/svg/%03d.svg" % pg, encoding="utf-8").read()
+    orig = open(ROOT + "/mushafs/hafs/kfgqpc-1441/svg/%03d.svg" % pg, encoding="utf-8").read()
     def tails(s):
         # normalise what the emitter may legitimately rewrite on a SEPARATED
         # contour: its relative moveto becomes absolute and the implicit
@@ -77,7 +77,7 @@ def contour_conservation(pg, svg):
 def check_page(pg):
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import assign_words as aw
-    _, svg, _, _ = aw.assign_page("hafs/kfqc-1441", pg, ROOT + "/.cache/words")
+    _, svg, _, _ = aw.assign_page("hafs/kfgqpc-1441", pg, ROOT + "/.cache/words")
     extra, missing = contour_conservation(pg, svg)
     import re as _re
     # a mark named "x+y" must never ship: one outline carrying two marks is

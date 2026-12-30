@@ -68,7 +68,7 @@
     "quranpedia/quran-svg",
     "mushafdatabase/[A-Za-z-]+",
     "SimpleHTTPRequestHandler",
-    "(qalon|douri|shubah|warsh|hafs)-(kfqc(-\\d{4})?|p\\d+)",
+    "(qalon|douri|shubah|warsh|hafs)-(kfg?qp?c(-\\d{4})?|p\\d+)",
     "mushafs/(hafs|warsh|qalon|douri|shubah)",
     "Word-By-Word-Quran-Android",
     "qari-stats",

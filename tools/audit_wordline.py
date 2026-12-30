@@ -33,7 +33,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_DIR = os.path.join(os.environ.get("QSVG_ROOT", ROOT),
-                           ".cache", "words-svg", "hafs-kfqc-1441")
+                           ".cache", "words-svg", "hafs-kfgqpc-1441")
 
 _NUM = re.compile(r"[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?")
 _CMD = re.compile(r"([MmZzLlHhVvCcSsQqTtAa])")

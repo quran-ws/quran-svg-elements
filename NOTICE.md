@@ -13,8 +13,8 @@ may be of the widest possible benefit with the fewest possible restrictions.
 
 | name | mushaf | the outlines in `pages/` |
 |---|---|---|
-| `hafs-kfqc-1441` | Madinah mushaf, 1441H, Hafs from Asim | the King Fahd Complex's vector files |
-| `hafs-kfqc-1405` | Madinah mushaf, 1405H writing, Hafs from Asim | traced by Quran.ws from a print scanned for this project; not the Complex's files |
+| `hafs-kfgqpc-1441` | Madinah mushaf, 1441H, Hafs from Asim | the King Fahd Complex's vector files |
+| `hafs-kfgqpc-1405` | Madinah mushaf, 1405H writing, Hafs from Asim | traced by Quran.ws from a print scanned for this project; not the Complex's files |
 
 Both pages of writing belong to the King Fahd Glorious Qurʾān Printing Complex.
 The text and the word numbering come from
@@ -137,7 +137,7 @@ left ink undivided or unplaced, is ours and is listed in `schema/FORMAT.md`
     Letter division by DigitalKhatt medinamushafanalyzer (commit 056191f),
     MIT licence. https://github.com/DigitalKhatt/medinamushafanalyzer
 
-In `hafs-kfqc-1405` the division starts from the same analyzer (commit
+In `hafs-kfgqpc-1405` the division starts from the same analyzer (commit
 `056191f`). Quran.ws carried its cuts onto the traced outlines, moved many of
 them to fit that print and corrected cases by eye.
 

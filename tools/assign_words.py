@@ -13,8 +13,8 @@ kept inside a word, plus sanity flags (a word made only of floating marks, a cou
 mismatch, a line the source has no words for). Low-margin or flagged lines are the manual
 review queue; the rest are safe automatic assignments.
 
-    tools/assign_words.py hafs/kfqc-1441 3            # one page -> svg + report
-    tools/assign_words.py hafs/kfqc-1441 3 --words-cache DIR --out-dir DIR
+    tools/assign_words.py hafs/kfgqpc-1441 3            # one page -> svg + report
+    tools/assign_words.py hafs/kfgqpc-1441 3 --words-cache DIR --out-dir DIR
 """
 
 import argparse
@@ -3990,7 +3990,7 @@ def compose_tanwin(atom):
     tanwins are drawn as two separate strokes, so without this pass the taxonomy
     would be inconsistent across the three.
     """
-    # KFQC tucks a shaddah's kasrah UNDER the shaddah but ABOVE the letter, where the
+    # KFGQPC tucks a shaddah's kasrah UNDER the shaddah but ABOVE the letter, where the
     # letter-relative rule would read it as fathah. When a stroke shares x-range
     # with a shaddah, the shaddah is the reference: below it = kasrah, above = fathah.
     shaddahs = [e for e in atom["els"][1:] if e.get("mark") == "shaddah"]
@@ -4684,8 +4684,8 @@ def normalize_frame(svg, page):
 # madani-last 6,214. Any consumer — or validator — that treats 6,236 as
 # universal will call a correct Warsh build broken.
 _MUSHAF_META = {
-    "hafs/kfqc-1441": {
-        "mushaf": "hafs-kfqc-1441", "qiraah": "asim", "riwayah": "hafs",
+    "hafs/kfgqpc-1441": {
+        "mushaf": "hafs-kfgqpc-1441", "qiraah": "asim", "riwayah": "hafs",
         "edition": "kfgqpc-1441",
         "name_ar": "حفص عن عاصم", "name_en": "Hafs 'an Asim",
         "ayah_numbering": "kufi", "ayah_total": 6236,

@@ -11,15 +11,15 @@
 # come from the release tarballs and never from a working tree. Each tarball's own sha256 is
 # checked before anything is read out of it.
 #
-# A release holds one or more mushafs, named <riwayah>-kfqc-<year>, each at two levels, one
+# A release holds one or more mushafs, named <riwayah>-kfgqpc-<year>, each at two levels, one
 # archive each: quran-svg-elements-<mushaf>-{words,letters}.tar.gz, each with its .sha256.
 # Every mushaf has a folder of its own in the version folder, with one folder per level:
 #
-#   svg/elements/v3.0.0/manifest.json                            names the mushafs
-#   svg/elements/v3.0.0/hafs-kfqc-1441/words/manifest.json       every file of the word pages
-#   svg/elements/v3.0.0/hafs-kfqc-1441/words/pages/001.svg
-#   svg/elements/v3.0.0/hafs-kfqc-1441/letters/pages/001.svg     every word divided into letters
-#   svg/elements/v3.0.0/hafs-kfqc-1405/words/pages/001.svg
+#   svg/elements/v4.0.0/manifest.json                            names the mushafs
+#   svg/elements/v4.0.0/hafs-kfgqpc-1441/words/manifest.json       every file of the word pages
+#   svg/elements/v4.0.0/hafs-kfgqpc-1441/words/pages/001.svg
+#   svg/elements/v4.0.0/hafs-kfgqpc-1441/letters/pages/001.svg     every word divided into letters
+#   svg/elements/v4.0.0/hafs-kfgqpc-1405/words/pages/001.svg
 #
 # The version's manifest names every mushaf under `editions`.
 #
@@ -71,9 +71,9 @@ fetch() {  # fetch <asset>: the archive and its .sha256, into $STAGE
 # Every mushaf the release carries. Its name says riwayah and year; anything else is refused.
 ASSETS=$(list_assets)
 ARCHIVES=$(printf '%s\n' "$ASSETS" | grep -E '^quran-svg-elements-.*\.tar\.gz$' || true)
-NAMED='^quran-svg-elements-([a-z]+-kfqc-[0-9]{4})-(words|letters)\.tar\.gz$'
+NAMED='^quran-svg-elements-([a-z]+-kfgqpc-[0-9]{4})-(words|letters)\.tar\.gz$'
 if printf '%s\n' "$ARCHIVES" | grep -vqE "$NAMED"; then
-  echo "an archive is missing or is not named quran-svg-elements-<riwayah>-kfqc-<year>-<level>.tar.gz:" >&2
+  echo "an archive is missing or is not named quran-svg-elements-<riwayah>-kfgqpc-<year>-<level>.tar.gz:" >&2
   printf '%s\n' "$ARCHIVES" >&2; exit 1
 fi
 EDITIONS=$(printf '%s\n' "$ARCHIVES" | sed -E "s/$NAMED/\1/" | sort -u | tr '\n' ' ')
@@ -94,8 +94,8 @@ for level in $LEVELS; do
 
   # `--strip-components=1` drops the single directory the tarball wraps everything in. BSD tar
   # takes --include, GNU tar takes --wildcards, so try one and fall back to the other.
-  tar -xzf "$STAGE/$ASSET" -C "$SRC" --strip-components=1 --include='*/pages/*' --include='*/index/*' --include='*/VERSION.json' 2>/dev/null \
-    || tar -xzf "$STAGE/$ASSET" -C "$SRC" --strip-components=1 --wildcards '*/pages/*' '*/index/*' '*/VERSION.json'
+  tar -xzf "$STAGE/$ASSET" -C "$SRC" --strip-components=1 --include='*/pages/*' --include='*/index/*' --include='*/VERSION.json' --include='*/mushaf.json' 2>/dev/null \
+    || tar -xzf "$STAGE/$ASSET" -C "$SRC" --strip-components=1 --wildcards '*/pages/*' '*/index/*' '*/VERSION.json' '*/mushaf.json'
   [ -f "$SRC/pages/001.svg" ] || { echo "$ASSET did not contain pages/001.svg" >&2; exit 1; }
 
   # The archive's name is a claim; the bundle itself says what it is. Only a letter bundle's
@@ -104,12 +104,14 @@ for level in $LEVELS; do
   [ "$is" = "$level" ] || { echo "$ASSET is a $is bundle, not $level" >&2; exit 1; }
   is=$(jq -r '.edition // empty' "$SRC/VERSION.json")
   [ "$is" = "$edition" ] || { echo "$ASSET holds the mushaf '$is', not $edition" >&2; exit 1; }
+  is=$(jq -r '"\(.id) \(.version)"' "$SRC/mushaf.json")
+  [ "$is" = "$edition $VERSION" ] || { echo "$ASSET describes $is, not $edition $VERSION" >&2; exit 1; }
   rm "$SRC/VERSION.json" "$STAGE/$ASSET"
 
   # 2. The manifest, so a client can prefetch a range of pages and check what it got without
   #    one HEAD request per file. Paths are relative to the level's folder.
   echo "== staging $PREFIX/$dir"
-  ( cd "$SRC" && find pages index -type f ! -name '.*' | sort ) > "$STAGE/.files.$edition.$level"
+  ( cd "$SRC" && find mushaf.json pages index -type f ! -name '.*' | sort ) > "$STAGE/.files.$edition.$level"
   : > "$STAGE/.files.$edition.$level.tsv"
   while IFS= read -r f; do
     printf '%s\t%s\t%s\n' "$f" "$(wc -c < "$SRC/$f" | tr -d ' ')" "$(sha256 "$SRC/$f")" >> "$STAGE/.files.$edition.$level.tsv"
@@ -129,13 +131,14 @@ done
 
 # The version's own manifest names the mushafs, their levels and where each manifest is.
 jq -n --arg version "$(cdn_version "$VERSION")" --arg base "https://$CDN_HOST/$PREFIX/" \
-      --arg release "$VERSION" --arg editions "$EDITIONS" --arg levels "$LEVELS" '
+      --arg release "$VERSION" --arg editions "$EDITIONS" --arg levels "$LEVELS" \
+      --slurpfile mushafs <(for e in $EDITIONS; do cat "$STAGE/$e/words/mushaf.json"; done) '
   def levels_of($at): $levels | split(" ")
     | map({key: ., value: {base: ($at + . + "/"), manifest: ($at + . + "/manifest.json")}})
     | from_entries;
   {version: $version, release: $release, base: $base,
    editions: ($editions | split(" ") | map(. as $e | ($base + $e + "/") as $at
-     | {key: $e, value: {base: $at, levels: levels_of($at)}}) | from_entries)}
+     | {key: $e, value: {base: $at, mushaf: ($mushafs[] | select(.id == $e)), levels: levels_of($at)}}) | from_entries)}
 ' > "$STAGE/manifest.json"
 
 [ "$STAGE_ONLY" = 1 ] && { echo "== staged only: $STAGE"; exit 0; }
