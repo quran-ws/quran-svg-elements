@@ -9,20 +9,24 @@ Reads the archive of a bundle and writes quran-svg-elements-<mushaf>-<level>.tar
 
 - the mushaf's name is the given one everywhere: the top folder, data-mushaf, `edition`, dc:identifier;
 - every identifier names the given version;
-- mushaf.json (from mushafs/<mushaf>.json) says which mushaf it is, and VERSION.json has the
+- mushaf.json (from tools/bundles/<mushaf>.json) says which mushaf it is, and VERSION.json has the
   same names, publisher and year;
 - NOTICE.md and schema/FORMAT.md are the ones of this checkout, and ABOUT.txt is written again;
 - LICENSE, README.md and schema/version.schema.json name the new file and the new fields. LICENSE is
   otherwise the one of the bundle: it describes the bundle, and the one of this repository does not;
+- the words listed in tools/bundles/<mushaf>.corrections.tsv, if there is one, have the text it
+  asks for;
 - CHECKSUMS.txt is written again.
 
-It stops if a page or an index differs in anything but the name and the version. The same input
+It stops if a page or an index differs in anything but the name, the version
+and those corrections. The same input
 gives the same bytes.
 """
 import argparse, gzip, hashlib, io, json, re, sys, tarfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+BUNDLES = ROOT / "tools" / "bundles"
 FROM_REPO = {"NOTICE.md": "NOTICE.md", "schema/FORMAT.md": "docs/shipping/FORMAT.md"}
 NAMES = ("name_en", "name_ar", "riwayah", "qiraah", "publisher", "publisher_name_en", "publisher_name_ar",
          "year_hijri", "calligrapher")
@@ -53,6 +57,34 @@ def put(files, path, anchor, line):
     files[path] = text.replace(anchor, line + anchor).encode()
 
 
+def dump(data):
+    return json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+
+
+def correct(files, path):
+    """Apply a list of corrections to the page indexes. A word that has neither text stops the build."""
+    todo = {}
+    for line in path.read_text(encoding="utf-8").splitlines()[1:]:
+        key, field, now, wanted = line.split("\t")
+        todo.setdefault(key, []).append((field, now, wanted))
+    changed = 0
+    for name in sorted(n for n in files if n.startswith("index/by-page/")):
+        page = json.loads(files[name])
+        end = files[name][len(files[name].rstrip()):]
+        if dump(page) + end != files[name]:
+            sys.exit(f"{name}: writing it again does not give the same bytes")
+        for word in page["words"]:
+            for field, now, wanted in todo.pop(word["word_key"], ()):
+                if word[field] not in (now, wanted):
+                    sys.exit(f"{word['word_key']}: {field} is {word[field]!r}, not {now!r}")
+                changed += word[field] != wanted
+                word[field] = wanted
+        files[name] = dump(page) + end
+    if todo:
+        sys.exit(f"not in the bundle: {sorted(todo)[:5]}")
+    return changed
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("archive", type=Path)
@@ -62,7 +94,7 @@ def main():
     args = ap.parse_args()
     if not re.fullmatch(r"v\d+\.\d+\.\d+", args.version):
         sys.exit(f"{args.version!r} is not a version such as v4.0.0")
-    record = json.loads((ROOT / "mushafs" / f"{args.mushaf}.json").read_text(encoding="utf-8"))
+    record = json.loads((BUNDLES / f"{args.mushaf}.json").read_text(encoding="utf-8"))
     record["version"] = args.version
 
     files, top = {}, None
@@ -93,6 +125,8 @@ def main():
         if bare.sub(b"", out) != bare.sub(b"", data):
             sys.exit(f"{path}: more than the name and the version changed")
         new[path] = out
+    corrections = BUNDLES / f"{args.mushaf}.corrections.tsv"
+    changed = correct(new, corrections) if corrections.exists() else 0
     for path, source in FROM_REPO.items():
         new[path] = (ROOT / source).read_bytes()
     put(new, "LICENSE", "  CHECKSUMS.txt  CC BY 4.0\n", "  ABOUT.txt      CC BY 4.0\n")
@@ -106,7 +140,7 @@ def main():
     version.update({k: record[k] for k in NAMES}, version=args.version)
     new["VERSION.json"] = json.dumps(version, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
     if (version["counts"]["pages"], version["counts"]["ayahs"]) != (record["page_count"], record["ayah_count"]):
-        sys.exit("the counts of the bundle are not those of mushafs/")
+        sys.exit("the counts of the bundle are not those of tools/bundles/")
     new["mushaf.json"] = (json.dumps(record, ensure_ascii=False, indent=2) + "\n").encode()
     del new["CHECKSUMS.txt"]
     left = [p for p, data in new.items() if b"kfqc" in data]
@@ -123,7 +157,8 @@ def main():
             tar.addfile(info, io.BytesIO(new[path]))
     digest = hashlib.sha256(target.read_bytes()).hexdigest()
     Path(f"{target}.sha256").write_text(f"{digest}  {target.name}\n")
-    print(f"{target.name}: {len(new)} files, {target.stat().st_size / 1e6:.0f} MB, pages and indexes unchanged but for name and version")
+    print(f"{target.name}: {len(new)} files, {target.stat().st_size / 1e6:.0f} MB, "
+          f"pages and indexes unchanged but for name, version and {changed} corrected words")
 
 
 if __name__ == "__main__":
