@@ -95,8 +95,13 @@ def main():
     ap.add_argument("old")
     ap.add_argument("new")
     ap.add_argument("--text", required=True)
+    ap.add_argument("--corrections", help="the list of texts that the old archive has wrong (tools/bundles/)")
     args = ap.parse_args()
     old, new, bad, texts, count = read(args.old), read(args.new), [], {}, collections.Counter()
+    fixed = {}
+    if args.corrections:
+        with open(args.corrections, encoding="utf-8") as f:
+            fixed = {r[0]: r[2:] for r in (line.rstrip("\n").split("\t") for line in f) if r[1] == "qpc"}
     if set(old) != set(new):
         sys.exit("the archives do not hold the same pages")
     for name in sorted(n for n in old if n.startswith("pages/")):
@@ -104,6 +109,11 @@ def main():
         a, b = json.loads(old[index]), json.loads(new[index])
         before, after = ({w["word_key"]: w for w in d.pop("words")} for d in (a, b))
         a.pop("schema_version"), b.pop("schema_version")
+        for key in fixed.keys() & before.keys():
+            now, wanted = fixed.pop(key)
+            if before[key]["qpc"] != now:
+                bad.append(f"{key}: the old text is not the one of the correction")
+            before[key]["qpc"] = wanted
         if a != b or list(before) != list(after):
             bad.append(f"{index}: the page record differs")
             continue
@@ -114,6 +124,8 @@ def main():
     with open(args.text, encoding="utf-8") as f:
         if list(texts.values()) != json.load(f)["words"]:
             bad.append("the text is not that of quran-text")
+    if fixed:
+        bad.append(f"corrections of words that are not there: {sorted(fixed)[:5]}")
     a, b = json.loads(old["index/words.json"]), json.loads(new["index/words.json"])
     a, b = ([dict(zip(d["fields"], r)) for r in d["rows"]] for d in (a, b))
     if [{"word_key": r["word_key"], "page": r["page"], "line": r["line"], "text": texts[r["word_key"]],
