@@ -30,8 +30,8 @@ All mushafs have 604 pages and the same files in the same format, at two levels:
 
 ```sh
 # one page and its words
-curl --compressed -O https://cdn.quran.ws/svg/elements/v5.0.0/hafs-kfgqpc-1441/words/pages/001.svg
-curl --compressed -O https://cdn.quran.ws/svg/elements/v5.0.0/hafs-kfgqpc-1441/words/index/by-page/001.json
+curl --compressed -O https://cdn.quran.ws/svg/elements/v5.0.1/hafs-kfgqpc-1441/words/pages/001.svg
+curl --compressed -O https://cdn.quran.ws/svg/elements/v5.0.1/hafs-kfgqpc-1441/words/index/by-page/001.json
 ```
 
 Whole mushafs are in the [releases](https://github.com/quran-ws/quran-svg-elements/releases/latest).
@@ -53,7 +53,7 @@ and `level` to `words` or `letters`.
 </style>
 <script type="module">
   const mushaf = 'hafs-kfgqpc-1441', level = 'words', page = '003'
-  const base = `https://cdn.quran.ws/svg/elements/v5.0.0/${mushaf}/${level}`
+  const base = `https://cdn.quran.ws/svg/elements/v5.0.1/${mushaf}/${level}`
   const box = document.querySelector('#page')
   box.innerHTML = await (await fetch(`${base}/pages/${page}.svg`)).text()
   box.addEventListener('click', (event) => {
@@ -73,6 +73,7 @@ and `level` to `words` or `letters`.
 - [Format](docs/shipping/FORMAT.md)
 - [Where each mushaf came from and how it was made](docs/PROVENANCE.md)
 - [Which code builds the pages of `hafs-kfgqpc-1441`](docs/PROVENANCE.md#the-build-code): the `release-pipeline` branch, not `tools/` on `main`
+- [What changed in 5.0.1: the letters of the 1405H mushaf](docs/shipping/RELEASE-v5.0.1.md)
 - [What changed in 5.0.0, and how to move to it](docs/shipping/RELEASE-v5.0.0.md)
 - [Old and new names and paths](docs/shipping/RELEASE-v4.0.0.md)
 
