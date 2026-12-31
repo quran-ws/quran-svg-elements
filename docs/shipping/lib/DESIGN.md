@@ -36,10 +36,9 @@ matching the `stripPolygons` loader option it undoes.
 what HTML reads (`data-ayah-key`, `g.ayah-fragment`); the `dataset` key and
 every JS property is camelCase (`ayahKey`); the mark names and text forms that
 travel as *values* are snake_case (`data-mark="tanwin_al_kasr"`, the form
-`rasm_uthmani`). `datasetKey()` bridges the last two in one place — a value
-like `rasm_uthmani` names the attribute `data-rasm-uthmani`, whose key is
-`rasmUthmani`. Reading `dataset[form]` directly is the bug that made
-`word.form('rasm_uthmani')` return null for every word on every page.
+`text_standard`). `datasetKey()` bridges the last two in one place: a value
+like `rubu_al_hizb` names the attribute `data-rubu-al-hizb`, whose key is
+`rubuAlHizb`.
 
 ---
 
@@ -127,7 +126,7 @@ never returns fragment 1 of N pretending to be the ayah.
 
 ### Text
 
-`page.text(target, {form, wordSep, lineSep})` where `target` is `'page'`, an ayahKey string, a
+`page.text(target, {form, signs, wordSep, lineSep})` where `target` is `'page'`, an ayahKey string, a
 `{line}`, a `{wordKeys}`, or an array of words. Line breaks are the mushaf's own. This is #3
 from the brief and it is four lines of code that everybody writes wrong once.
 
@@ -144,12 +143,11 @@ works and one that demos:
 - `foldArabic(s)` — `أإآٱ→ا`, `ى→ي`, `ة→ه`, `ؤ→و`, `ئ→ي`, `ء` kept.
 - `normalizeQuery(s)` — strip + fold + collapse whitespace. **The default match key.**
 - `loosenQuery(s)` — additionally drops bare alef, so a typed `الرحمان` finds the printed
-  `الرحمن`, whose alef is a dagger alef and is not in `data-search` at all (FORMAT §6.1).
+  `الرحمن`, whose alef is a dagger alef and is not in `search` at all (FORMAT §6.1).
   Used only as a **second pass when the strict pass finds nothing**, so it cannot silently
   widen a query that already worked.
 
-`data-search` is the default form, per FORMAT §6.1. `data-rasm` is offered but documented as
-the wrong choice for a search box.
+`search` is the default form, per FORMAT §6.1.
 
 ### Highlighting
 
@@ -214,7 +212,7 @@ word, each with its body ink and its own marks. Four decisions:
   pointer result names that word too.
 
 The letter is addressed by word key plus `data-index` (its place in the word) or plus
-`data-at` (its code-point offset in the word's `qpc` text, which is also how a mark points
+`data-at` (its code-point offset in the word's text, which is also how a mark points
 at its character). `letter.key` (`wordKey/index`) is a label for the caller's maps; the
 files carry no letter key and the library does not pretend one is stable across
 segmentations.

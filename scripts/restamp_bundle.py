@@ -16,6 +16,8 @@ Reads the archive of a bundle and writes quran-svg-elements-<mushaf>-<level>.tar
   otherwise the one of the bundle: it describes the bundle, and the one of this repository does not;
 - the words listed in tools/bundles/<mushaf>.corrections.tsv, if there is one, have the text it
   asks for;
+- with --text, the text of each word is separated from its signs (scripts/split_signs.py). This is
+  the step from the format of 4.0.0 to that of 5.0.0;
 - CHECKSUMS.txt is written again.
 
 It stops if a page or an index differs in anything but the name, the version
@@ -24,6 +26,8 @@ gives the same bytes.
 """
 import argparse, gzip, hashlib, io, json, re, sys, tarfile
 from pathlib import Path
+
+import split_signs
 
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLES = ROOT / "tools" / "bundles"
@@ -85,11 +89,76 @@ def correct(files, path):
     return changed
 
 
+WORD_SCHEMA = {
+    "additionalProperties": False,
+    "properties": {
+        "box": {"items": {"type": "number"}, "maxItems": 4, "minItems": 4, "type": ["array", "null"]},
+        "line": {"type": "integer"},
+        "search": {"type": "string"},
+        "signs": {
+            "description": "the signs written with the word, in the order they are read (FORMAT.md 6.1)",
+            "items": {
+                "additionalProperties": False,
+                "properties": {"kind": {"enum": ["division", "waqf", "sajdah_line", "sajdah"]},
+                               "side": {"enum": ["before", "after"]}, "sign": {"type": "string"}},
+                "required": ["kind", "side", "sign"], "type": "object"},
+            "minItems": 1, "type": "array"},
+        "text": {"description": "the word as quran-text writes it, without signs", "type": "string"},
+        "text_standard": {"description": "the word for ordinary fonts, without signs", "type": "string"},
+        "word_key": {"pattern": r"^\d+:\d+:\d+$", "type": "string"}},
+    "required": ["word_key", "line", "box", "text", "text_standard", "search"],
+    "type": "object"}
+
+
+def split(files, letters, text):
+    """Separate the text of every word from its signs, in the pages, the indexes and their schemas."""
+    words = split_signs.quran_text(text)
+    decode = lambda d: {n: v.decode() for n, v in d.items() if n.startswith(("pages/", "index/by-page/"))}
+    old, old_letters = decode(files), decode(letters)
+    seen = {}
+    for page in range(1, 1 + sum(n.startswith("pages/") for n in files)):
+        index, svg = split_signs.convert(old, old_letters, words, page)
+        data = json.loads(index)
+        seen.update((w["word_key"], w) for w in data["words"])
+        data["schema_version"] = "3.0.0"
+        files[f"index/by-page/{page:03}.json"] = dump(data) + index[len(index.rstrip()):].encode()
+        files[f"pages/{page:03}.svg"] = svg.encode()
+    if list(seen) != list(words):
+        sys.exit("the words are not those of quran-text, in its order")
+    index = json.loads(files["index/words.json"])
+    end = files["index/words.json"][len(files["index/words.json"].rstrip()):]
+    at = {f: i for i, f in enumerate(index["fields"])}
+    index.update(schema_version="2.0.0", fields=["word_key", "page", "line", "text", "search"], description=(
+        "every word in the corpus, in mushaf order. `text` is the word as quran-text writes it, without signs. "
+        "`search` is the fold-ready key. The signs, the standard text and the boxes: index/by-page/."),
+        rows=[[r[at["word_key"]], r[at["page"]], r[at["line"]], seen[r[at["word_key"]]]["text"], r[at["search"]]]
+              for r in index["rows"]])
+    files["index/words.json"] = dump(index) + end
+    schema = json.loads(files["schema/page-words.schema.json"])
+    schema["properties"]["words"]["items"] = WORD_SCHEMA
+    files["schema/page-words.schema.json"] = dump(schema)
+    schema = json.loads(files["schema/words.schema.json"])
+    rows = schema["properties"]["rows"]["items"]
+    rows.update(minItems=5, maxItems=5, prefixItems=[rows["prefixItems"][i] for i in (0, 2, 3, 4, 5)])
+    files["schema/words.schema.json"] = dump(schema)
+    for was, now in (
+            ("{ word_key, w, line, rasm_uthmani, box: [x0, y0, x1, y1], … }",
+             "{ word_key, line, box: [x0, y0, x1, y1], text, text_standard, search, signs? }"),
+            ("one page's words: all text forms, line, and bounding box. **The page itself carries `data-rasm-uthmani` only**",
+             "one page's words: text, signs, line, and bounding box. **The text has no signs: `schema/FORMAT.md` 6.1 shows how to add them**")):
+        readme = files["README.md"].decode()
+        if readme.count(was) != 1:
+            sys.exit(f"README.md: {was!r} is not there once")
+        files["README.md"] = readme.replace(was, now).encode()
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("archive", type=Path)
     ap.add_argument("--mushaf", required=True)
     ap.add_argument("--version", required=True)
+    ap.add_argument("--text", help="the quran-text file of the mushaf: separate the signs from the text")
+    ap.add_argument("--letters", help="with --text, the letters archive when ARCHIVE is the words one")
     ap.add_argument("--out", type=Path, default=ROOT / "dist")
     args = ap.parse_args()
     if not re.fullmatch(r"v\d+\.\d+\.\d+", args.version):
@@ -127,6 +196,15 @@ def main():
         new[path] = out
     corrections = BUNDLES / f"{args.mushaf}.corrections.tsv"
     changed = correct(new, corrections) if corrections.exists() else 0
+    if args.text:
+        if args.letters:
+            with tarfile.open(args.letters) as tar:
+                letters = {m.name.partition("/")[2]: tar.extractfile(m).read() for m in tar if m.isfile()}
+            if corrections.exists():
+                correct(letters, corrections)
+        else:
+            letters = dict(new)
+        split(new, letters, args.text)
     for path, source in FROM_REPO.items():
         new[path] = (ROOT / source).read_bytes()
     put(new, "LICENSE", "  CHECKSUMS.txt  CC BY 4.0\n", "  ABOUT.txt      CC BY 4.0\n")
@@ -158,7 +236,7 @@ def main():
     digest = hashlib.sha256(target.read_bytes()).hexdigest()
     Path(f"{target}.sha256").write_text(f"{digest}  {target.name}\n")
     print(f"{target.name}: {len(new)} files, {target.stat().st_size / 1e6:.0f} MB, "
-          f"pages and indexes unchanged but for name, version and {changed} corrected words")
+          f"{changed} words corrected, {'signs separated' if args.text else 'nothing else changed'}")
 
 
 if __name__ == "__main__":

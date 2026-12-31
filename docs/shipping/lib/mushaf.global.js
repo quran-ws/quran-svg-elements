@@ -15,11 +15,18 @@
   const SVGNS = 'http://www.w3.org/2000/svg';
   const XHTMLNS = 'http://www.w3.org/1999/xhtml';
 
-  /** The five text forms carried on every <g class="word">. FORMAT §6.1. */
-  const TEXT_FORMS = ['rasm_uthmani', 'rasm_imlai', 'qpc', 'rasm', 'search'];
+  /** The text forms of a word, none of them with its signs. FORMAT §6.1. */
+  const TEXT_FORMS = ['text', 'text_standard', 'search'];
 
-  /** The `dataset` key for a `data-*` attribute name: `rasm_uthmani` and
-   *  `rasm-uthmani` both read `data-rasm-uthmani`, whose key is `rasmUthmani`.
+  /** The text of a word with its signs: the ones before it, each with a no-break
+   *  space, the word, then the ones after it. FORMAT §6.1. */
+  function withSigns(text, signs) {
+    const on = side => (signs || []).filter(s => s.side === side).map(s => s.sign);
+    return on('before').map(s => s + '\u00A0').join('') + text + on('after').join('');
+  }
+
+  /** The `dataset` key for a `data-*` attribute name: `rubu_al_hizb` and
+   *  `rubu-al-hizb` both read `data-rubu-al-hizb`, whose key is `rubuAlHizb`.
    *  Attribute names are hyphenated; the text forms and division names are
    *  snake_case, so the two have to be bridged in one place. */
   function datasetKey(name) {
@@ -190,22 +197,36 @@
     get number() { return this._keyParts[2]; }
     get ayahKey()   { return this.surah + ':' + this.ayah; }
     get line()  { const l = this.el.closest('g.line'); return l ? Number(l.dataset.line) : null; }
-    /** All five forms. FORMAT §6.1. A production page carries only `rasm_uthmani`
-     *  inline; the other four come from the page's sidecar once it is attached
+    /** All the forms. FORMAT §6.1. A page carries only `text` inline; the
+     *  others come from the page's sidecar once it is attached
      *  (`page.attachWords`), and are `null` until then. */
     get text() {
       const out = {};
       for (const f of TEXT_FORMS) out[f] = this.form(f);
       return out;
     }
-    /** One text form: the inline attribute when the page carries it (dev
-     *  profile, or `rasm_uthmani` on every profile), else the attached sidecar,
-     *  else `null`. */
-    form(which = 'rasm_uthmani') {
+    /** One text form: the inline attribute when the page carries it
+     *  (`text`), else the attached sidecar, else `null`. */
+    form(which = 'text') {
       const v = this.el.dataset[datasetKey(which)];
       if (v != null) return v;
       const rec = this._page && this._page._forms ? this._page._forms.get(this.wordKey) : null;
       return rec && rec[which] != null ? rec[which] : null;
+    }
+    /** The signs written with the word (waqf, sajdah, division), in the order
+     *  they are read: `{kind, side, sign}`. `[]` for a word without any, `null`
+     *  when no sidecar is attached. FORMAT §6.1. */
+    get signs() {
+      const rec = this._page && this._page._forms ? this._page._forms.get(this.wordKey) : null;
+      return rec ? (rec.signs || []) : null;
+    }
+    /** The path that draws sign number `i` of `signs`, or null. It is inside the
+     *  word, or outside it with the word's key in `data-sign-word` (one sajdah
+     *  line can serve several words). */
+    signPath(i) {
+      const n = cssq(i);
+      return this.el.querySelector(`path[data-sign="${n}"]`)
+        || this._page.el.querySelector(`path[data-sign="${n}"][data-sign-word~="${cssq(this.wordKey)}"]`);
     }
     /** Bounding box in the page's own viewBox units. */
     box() { return boxInView(this._page.el, this.el); }
@@ -228,7 +249,7 @@
       const e = this.el.querySelector(`g.letter[data-index="${cssq(i)}"]`);
       return e ? new Letter(e, this) : null;
     }
-    /** The letter that draws code point `offset` of the word's `qpc` text:
+    /** The letter that draws code point `offset` of the word's text:
      *  the letter group whose `data-at` is `offset`, else the letter holding a
      *  mark path with that `data-at`. null for a word-level mark (one that
      *  belongs to no letter), an offset nothing draws, and on a word page. */
@@ -252,7 +273,7 @@
    * One letter of a word: a `<g class="letter">` with its body ink and its own
    * marks (FORMAT §6.9). Only letter pages have them. Addressed by word key +
    * `index` (its place in the word's letter sequence) or by `at` (the code-point
-   * offset, in the word's `qpc` text, of the character it draws).
+   * offset, in the word's text, of the character it draws).
    */
   class Letter {
     constructor(el, word) { this.el = el; this.word = word; this._page = word._page; }
@@ -263,13 +284,12 @@
     get index()   { return Number(this.el.dataset.index); }
     /** The letter as the word's text writes it (`data-text`). */
     get text()    { return this.el.dataset.text ?? ''; }
-    /** Code-point offset into the word's `qpc` form, or null if absent. */
+    /** Code-point offset into the word's text, or null if absent. */
     get at()      { const v = this.el.dataset.at; return v == null || v === '' ? null : Number(v); }
-    /** The character at `at` in the word's `qpc` text — the KFGQPC code point
-     *  this ink draws. Needs the form: inline on a dev page, from the sidecar
-     *  on a production page (`page.attachWords`). null when either is missing. */
-    get qpc() {
-      const q = this.word.form('qpc'), at = this.at;
+    /** The character at `at` in the word's text: the code point this ink
+     *  draws. null when `data-at` is missing. */
+    get character() {
+      const q = this.word.form('text'), at = this.at;
       return q == null || at == null ? null : ([...q][at] ?? null);
     }
     /** `wordKey/index` — unique on the page, stable across builds of the same
@@ -310,14 +330,14 @@
     get mark() { const id = this.markId; return id ? this._page.el.querySelector('#' + CSS.escape(id)) : null; }
     get lines() { return [...new Set(this.fragments.map(f => Number(f.closest('g.line').dataset.line)))]; }
     words() { return this.fragments.flatMap(f => [...f.querySelectorAll('g.word')]).map(e => new Word(e, this._page)); }
-    text(form = 'rasm_uthmani') { return this.words().map(w => w.form(form)).join(' '); }
+    text(form = 'text') { return this.words().map(w => w.form(form)).join(' '); }
   }
 
   class Line {
     constructor(el, page) { this.el = el; this._page = page; }
     get number() { return Number(this.el.dataset.line); }
     words() { return [...this.el.querySelectorAll('g.word')].map(e => new Word(e, this._page)); }
-    text(form = 'rasm_uthmani') { return this.words().map(w => w.form(form)).join(' '); }
+    text(form = 'text') { return this.words().map(w => w.form(form)).join(' '); }
     /** true for the 226 header lines that hold a banner and no words. */
     get isHeader() { return !this.el.querySelector('g.word'); }
     box() { return boxInView(this._page.el, this.el); }
@@ -380,8 +400,8 @@
 
     /**
      * Attach the page's text sidecar, `index/by-page/NNN.json`. A production
-     * page carries `data-rasm-uthmani` only (FORMAT §6.1); `rasm`, `rasm_imlai`,
-     * `search` and `qpc` live in the sidecar, and `word.form()`, `word.text`,
+     * page carries `data-text` only (FORMAT §6.1); `text_standard`, `search` and
+     * `signs` live in the sidecar, and `word.form()`, `word.text`, `word.signs`,
      * `page.text()` and `page.search()` read them from here once attached.
      * Accepts the sidecar object (`{words: [...]}`), an array of its word
      * records, or an object / Map keyed by wordKey. Returns the record count.
@@ -409,11 +429,16 @@
 
     /** Is `form` readable for this page's words — inline, or attached? */
     hasForm(form = 'search') {
-      if (form === 'rasm_uthmani') return true;
+      if (form === 'text') return true;
       const w = this.el.querySelector('g.word');
       if (w && w.dataset[datasetKey(form)] != null) return true;
       return !!(this._forms && this._forms.size);
     }
+
+    /** The form for copying and for screen readers: `text_standard` when the
+     *  sidecar is attached, else `text`, whose code points need the font of the
+     *  Complex. */
+    get plainForm() { return this.hasForm('text_standard') ? 'text_standard' : 'text'; }
 
     /** Parse SVG source. Returns a page you own. */
     static parse(text, opts = {}) {
@@ -518,7 +543,7 @@
       const w = this.word(wordKey);
       return w ? w.letter(index) : null;
     }
-    /** One letter by word key and `qpc` code-point offset (`data-at`). */
+    /** One letter by word key and code-point offset in its text (`data-at`). */
     letterAt(wordKey, offset) {
       const w = this.word(wordKey);
       return w ? w.letterAt(offset) : null;
@@ -700,15 +725,17 @@
     /**
      * Text of any target, in any form. Line breaks are the mushaf's own.
      * FORMAT §9.4: never tokenise on whitespace — data-word-key is the word key.
+     * The forms have no signs. `signs: true` puts them back (needs the sidecar).
      */
-    text(target = 'page', { form = 'rasm_uthmani', wordSep = ' ', lineSep = '\n' } = {}) {
+    text(target = 'page', { form = 'text', signs = false, wordSep = ' ', lineSep = '\n' } = {}) {
+      if (signs && !this._forms) throw new Error('the signs are in index/by-page/NNN.json: attach it with page.attachWords()');
       const words = this.resolve(target);
       let out = '', prevLine = null;
       for (const w of words) {
         const v = w.form(form);
         if (v == null) continue;
         if (out) out += (prevLine !== null && w.line !== prevLine) ? lineSep : wordSep;
-        out += v;
+        out += signs ? withSigns(v, w.signs) : v;
         prevLine = w.line;
       }
       return out;
@@ -720,7 +747,7 @@
      * Search this page's words.
      * Defaults to the `search` form, the diacritic-free modern spelling,
      * normalised — so a plain typed query works. FORMAT §6.1: never search the
-     * rasm. On a production page the form comes from the sidecar: attach it
+     * rasm. The form comes from the sidecar: attach it
      * first (`page.attachWords`, or `createLoader({words: true})`).
      */
     search(query, {
@@ -729,8 +756,8 @@
       const q0 = String(query ?? '');
       if (!q0.trim()) return [];
       if (!this.hasForm(form)) {
-        throw new Error(`text form '${form}' is not on this page: a production page carries ` +
-          `data-rasm-uthmani only. Attach the sidecar first — page.attachWords(await (await ` +
+        throw new Error(`text form '${form}' is not on this page: a page carries ` +
+          `data-text only. Attach the sidecar first — page.attachWords(await (await ` +
           `fetch('index/by-page/NNN.json')).json()) — or load with createLoader({words: true}).`);
       }
       const words = this.words();
@@ -1680,7 +1707,7 @@
    * @param form   which text form the spans carry (what a drag copies)
    * @param pad    extra px around each word's box, for fat fingers
    */
-  function acquireHitLayer(page, { mount = null, form = 'rasm_uthmani', pad = 0 } = {}) {
+  function acquireHitLayer(page, { mount = null, form = page.plainForm, pad = 0 } = {}) {
     const svg = page.el;
     let rec = LAYERS.get(svg);
 
@@ -1801,7 +1828,7 @@
 
           for (const w of ws) {
             const s = doc.createElement('span');
-            s.textContent = (w.g.dataset[datasetKey(rec.form)] || w.g.dataset.rasmUthmani || '') + ' ';
+            s.textContent = (page.word(w.wordKey)?.form(rec.form) || w.g.dataset.text || '') + ' ';
             s.dataset.wordKey = w.wordKey;
             s.dataset.line = w.line;
             s.dataset.ayahKey = w.ayahKey;
@@ -2052,12 +2079,12 @@
    */
 
   /**
-   * @param form      which text form Ctrl+C copies
+   * @param form      which text form Ctrl+C copies; by default `page.plainForm`
    * @param citation  true -> "…text… (2:255)"; or fn(words, text, ayahKeys) -> string
    * @param onSelect  {text, words, ayahKeys} on every selection change
    */
   function attachSelection(page, {
-    mount = null, form = 'rasm_uthmani', citation = false, onSelect = null, copy = true,
+    mount = null, form = page.plainForm, citation = false, onSelect = null, copy = true,
     paintBand = true, bandFill = '#2d6fd6', bandOpacity = 0.25, bandPadX = 0.6
   } = {}) {
     const hl = acquireHitLayer(page, { mount, form });
@@ -2416,12 +2443,12 @@
    */
 
   /**
-   * @param form   which text form is announced
+   * @param form   which text form is announced; by default `page.plainForm`
    * @param level  'word' | 'ayah' | 'both'
    * @param label  the <svg>'s own accessible name
    */
   function annotate(page, {
-    form = 'rasm_uthmani', level = 'both', label = null, lang = 'ar', deferToTextLayer = false
+    form = page.plainForm, level = 'both', label = null, lang = 'ar', deferToTextLayer = false
   } = {}) {
     const svg = page.el;
     const undo = [];
@@ -3867,7 +3894,7 @@
   }
 
 
-  var api = { SVGNS: SVGNS, XHTMLNS: XHTMLNS, TEXT_FORMS: TEXT_FORMS, datasetKey: datasetKey, MARK_REGISTRY: MARK_REGISTRY, markNames: markNames, familyOf: familyOf, categoryOf: categoryOf, stripArabicMarks: stripArabicMarks, foldArabic: foldArabic, normalizeQuery: normalizeQuery, loosenQuery: loosenQuery, whileRendered: whileRendered, Word: Word, Letter: Letter, Ayah: Ayah, Line: Line, boxInView: boxInView, MushafPage: MushafPage, letterResult: letterResult, createLoader: createLoader, resolveRelease: resolveRelease, version: version, setLineGap: setLineGap, gapToFill: gapToFill, wastedFraction: wastedFraction, fitToViewport: fitToViewport, acquireHitLayer: acquireHitLayer, hasHitLayer: hasHitLayer, onWordHover: onWordHover, onWordClick: onWordClick, wordTooltip: wordTooltip, wordAt: wordAt, attachSelection: attachSelection, mask: mask, maskFrom: maskFrom, reveal: reveal, annotate: annotate, scrollIntoView: scrollIntoView, toCanvas: toCanvas, toPngDataUrl: toPngDataUrl, toPngBlob: toPngBlob, toSvgDataUrl: toSvgDataUrl, MushafAtlas: MushafAtlas, loadAtlas: loadAtlas, atlasFrom: atlasFrom, loadMarkSet: loadMarkSet, readOutline: readOutline, numberCentre: numberCentre, setAyahMark: setAyahMark, resetAyahMarks: resetAyahMarks, hasSwappedMarks: hasSwappedMarks, colourAyahMarks: colourAyahMarks, fitTransform: fitTransform, ORNAMENT_TYPES: ORNAMENT_TYPES, loadOrnamentSet: loadOrnamentSet, readOrnament: readOrnament, dressPage: dressPage, resetOrnaments: resetOrnaments, hasOrnaments: hasOrnaments, colourOrnaments: colourOrnaments, followRecitation: followRecitation };
+  var api = { SVGNS: SVGNS, XHTMLNS: XHTMLNS, TEXT_FORMS: TEXT_FORMS, withSigns: withSigns, datasetKey: datasetKey, MARK_REGISTRY: MARK_REGISTRY, markNames: markNames, familyOf: familyOf, categoryOf: categoryOf, stripArabicMarks: stripArabicMarks, foldArabic: foldArabic, normalizeQuery: normalizeQuery, loosenQuery: loosenQuery, whileRendered: whileRendered, Word: Word, Letter: Letter, Ayah: Ayah, Line: Line, boxInView: boxInView, MushafPage: MushafPage, letterResult: letterResult, createLoader: createLoader, resolveRelease: resolveRelease, version: version, setLineGap: setLineGap, gapToFill: gapToFill, wastedFraction: wastedFraction, fitToViewport: fitToViewport, acquireHitLayer: acquireHitLayer, hasHitLayer: hasHitLayer, onWordHover: onWordHover, onWordClick: onWordClick, wordTooltip: wordTooltip, wordAt: wordAt, attachSelection: attachSelection, mask: mask, maskFrom: maskFrom, reveal: reveal, annotate: annotate, scrollIntoView: scrollIntoView, toCanvas: toCanvas, toPngDataUrl: toPngDataUrl, toPngBlob: toPngBlob, toSvgDataUrl: toSvgDataUrl, MushafAtlas: MushafAtlas, loadAtlas: loadAtlas, atlasFrom: atlasFrom, loadMarkSet: loadMarkSet, readOutline: readOutline, numberCentre: numberCentre, setAyahMark: setAyahMark, resetAyahMarks: resetAyahMarks, hasSwappedMarks: hasSwappedMarks, colourAyahMarks: colourAyahMarks, fitTransform: fitTransform, ORNAMENT_TYPES: ORNAMENT_TYPES, loadOrnamentSet: loadOrnamentSet, readOrnament: readOrnament, dressPage: dressPage, resetOrnaments: resetOrnaments, hasOrnaments: hasOrnaments, colourOrnaments: colourOrnaments, followRecitation: followRecitation };
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.Mushaf = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

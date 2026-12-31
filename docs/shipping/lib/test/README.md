@@ -22,9 +22,9 @@ await page.waitForFunction(() => window.__RESULTS__?.done);
 const r = await page.evaluate(() => window.__RESULTS__);
 ```
 
-**Shipped pages and the letter layer.** The pages published since v1.1.0 are the
-production profile, which keeps four of the five text forms in `index/by-page/NNN.json`;
-add `&profile=production` and the loader attaches them. Add
+**Shipped pages and the letter layer.** The suite needs the pages of release 5.0.0 or
+later, with `index/by-page/NNN.json` beside them: add `&profile=production` and the loader
+attaches those files. Add
 `&letters=<the letter bundle's pages/>` — the same release as `pages` — for section 24,
 the letter API and the word API compared across the two levels (pages 1, 3, 42, 552, 604;
 `&letterPages=1,3` to change). Without `letters` that section records one failure saying it

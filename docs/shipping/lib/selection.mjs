@@ -33,12 +33,12 @@
 import { acquireHitLayer } from './overlay.mjs';
 
 /**
- * @param form      which text form Ctrl+C copies
+ * @param form      which text form Ctrl+C copies; by default `page.plainForm`
  * @param citation  true -> "…text… (2:255)"; or fn(words, text, ayahKeys) -> string
  * @param onSelect  {text, words, ayahKeys} on every selection change
  */
 export function attachSelection(page, {
-  mount = null, form = 'rasm_uthmani', citation = false, onSelect = null, copy = true,
+  mount = null, form = page.plainForm, citation = false, onSelect = null, copy = true,
   paintBand = true, bandFill = '#2d6fd6', bandOpacity = 0.25, bandPadX = 0.6
 } = {}) {
   const hl = acquireHitLayer(page, { mount, form });

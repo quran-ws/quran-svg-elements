@@ -18,6 +18,13 @@ This document ships with the files. Everything in it was verified against the
 real build. Where the files are inconsistent, this document says so (§10) rather
 than describing an ideal that does not exist.
 
+> **Release 5.0.0** separates the text of a word from the signs written with it.
+> The page has `data-text` on a word and `data-sign` on the drawing of a sign. The
+> index has `text`, `text_standard`, `search` and `signs`. `data-w`,
+> `data-rasm-uthmani` and the fields `ayah_key`, `w`, `letters`, `rasm`,
+> `rasm_uthmani`, `rasm_imlai` and `qpc` of a word are gone (§6.1).
+> **A program that shows the text with a font must add the signs itself.**
+>
 > **Release 4.0.0** names the mushafs `hafs-kfgqpc-1441` and `hafs-kfgqpc-1405`, as
 > quran-text does, and adds `mushaf.json`, which says which mushaf a bundle holds
 > (`RELEASE-v4.0.0.md`). Release 3.0.0 put both in this one format. The schema versions are
@@ -86,7 +93,7 @@ These are facts of each print and of how its outlines were made.
 | basmalah | as printed | as printed, but in 110 surahs the end of the ra of ٱلرَّحْمَٰنِ is the one printed in surah 4 |
 | ayah marker | the 1441H ornament | black, after the 1405H print |
 
-A word has the same `data-word-key` and `data-w` in every mushaf here. A page or
+A word has the same `data-word-key` in every mushaf here. A page or
 line number belongs to one mushaf.
 
 ---
@@ -110,8 +117,7 @@ The decomposition regroups ink, it never moves or redraws it. The pages of
 
 - **There are no `<text>` elements.** All ink is paths. Browser find-in-page,
   text selection and copy of the Quranic text **do not work**. Search goes
-  through `data-search` on the word groups (§6.1), or through a companion
-  index built from them.
+  through `search` in `index/words.json` and `index/by-page/NNN.json` (§6.1).
 - **The word bundle has no letter-level decomposition.** The letter bundle
   does (§6.9). In either, the dev profile's `<g class="ligature">` grouping is
   a *rendering run*, not a spelling. It is not a letter segmentation — see
@@ -132,7 +138,7 @@ are, so **tell them apart by whether `<g class="ligature">` is present**.
 | marks as their own `<path data-mark>` | yes | yes |
 | `<g class="ligature">` inside a word | **yes** | **dropped** |
 | `<path class="ayahPolygon">` | **yes** — one per ayah | **dropped** |
-| `data-rasm`, `data-rasm-imlai`, `data-search`, `data-qpc` on a word | **yes** | **dropped** — read them from `index/by-page/NNN.json` (§6.1) |
+| the text of a word | `data-rasm-uthmani` and four other forms, the names inside the pipeline | `data-text`; the rest is in `index/by-page/NNN.json` (§6.1) |
 | `data-mark-family` | yes | yes |
 | `data-element-id`, `data-sig` | yes | **dropped** |
 | everything else in this document | identical | identical |
@@ -151,14 +157,11 @@ const isDev = doc.querySelector('g.ligature') !== null;
 **The ligature layer.** It is a dev instrument: an empty `<g class="ligature">`
 is how a stolen letter is detected. It is *not* a spelling of the word (§10.3),
 so a consumer that treats it as one gets words wrong. The word's text of
-record is `data-rasm-uthmani` on the `<g class="word">`, present in both profiles.
+record is `data-text` on the `<g class="word">`.
 
-**The four derived text forms.** `data-rasm`, `data-rasm-imlai`, `data-search` and
-`data-qpc` are a text index, not geometry: they never vary per instance, and
-repeating them on every word group made every page larger. In
-production they ship once, in `index/by-page/NNN.json` (every word, all five
-forms, line and box) and `index/words.json` (the search key). The dev profile
-keeps them inline because it is the review instrument.
+**The other forms and the signs.** They ship once, in `index/by-page/NNN.json`
+(every word, with its line and box) and `index/words.json` (the text and the
+search key).
 
 **The invisible ayah polygons.** These were how ayah highlighting and
 click-detection worked before there were word elements. Word level supersedes
@@ -218,7 +221,7 @@ const doc = new DOMParser()
 // the text of ayah 2:6, in reading order
 [...doc.querySelectorAll('g.word')]
   .filter(w => w.dataset.wordKey.startsWith('2:6:'))
-  .map(w => w.dataset.rasmUthmani).join(' ');
+  .map(w => w.dataset.text).join(' ');
 // => "إِنَّ ٱلَّذِينَ كَفَرُوا۟ سَوَآءٌ عَلَيْهِمْ …"
 
 // highlight the whole ayah (NOTE: several fragments — one per printed line)
@@ -227,8 +230,8 @@ doc.querySelectorAll('g.ayah-fragment[data-ayah-key="2:6"]').forEach(g => g.clas
 // one word
 doc.querySelector('g.word[data-word-key="2:6:3"]');
 
-// search: use data-search — but fold BOTH sides, never compare raw.
-// data-search keeps أ/ة/ى as modern spelling writes them, so a raw === misses
+// search: use `search` of index/words.json, and fold BOTH sides, never compare raw.
+// It keeps أ/ة/ى as modern spelling writes them, so a raw === misses
 // انعمت against the stored أنعمت. See docs/SEARCH-FOLD.md.
 const fold = s => s.normalize('NFKC')
   .replace(/[\p{Mn}\p{Me}\p{Lm}\p{Sk}\p{So}\p{Cf}]/gu, '')
@@ -236,10 +239,8 @@ const fold = s => s.normalize('NFKC')
   .replace(/[\u0649\u0626]/gu, '\u064A')
   .replace(/\u0624/gu, '\u0648').replace(/\u0629/gu, '\u0647');
 const q = fold('الذين');
-// `data-search` exists in the DEV profile only — it is dropped from the
-// published bundle (see the profile table in §2). Against a released bundle,
-// read `search` from index/by-page/NNN.json instead; §6.1 has that form.
-[...doc.querySelectorAll('g.word')].filter(w => fold(w.dataset.search) === q);
+const page = await (await fetch('index/by-page/003.json')).json();
+page.words.filter(w => fold(w.search) === q);
 ```
 
 ---
@@ -269,8 +270,7 @@ A real fragment of `pages/003.svg`, `d=` values trimmed, dev profile:
    <g class="line" data-line="1">
     <g transform="translate(206.04 112.26)">               <!-- the LINE's own frame -->
      <g class="ayah-fragment" data-ayah-key="2:6" data-ayah-mark="mk-2-6" data-fragment="1" data-ayah-fragments="2">
-      <g class="word" data-word-key="2:6:1" data-rasm-uthmani="إِنَّ" data-rasm="إن"
-                      data-rasm-imlai="إِنَّ" data-search="إن" data-qpc="إِنَّ">
+      <g class="word" data-word-key="2:6:1" data-text="إِنَّ">
        <g class="ligature" data-text="ا">
         <path data-element-id="e1" data-kind="mark" data-mark="kasrah"
               data-sig="b631f71b4956be63" d="M84.59 339.69…"
@@ -445,79 +445,71 @@ They use a second, legacy attribute vocabulary from the upstream artwork:
 
 Attributes are in both profiles unless noted.
 
-### 6.1 On `<g class="word">` — the key and the text of record; four more forms in the sidecar
+### 6.1 On `<g class="word">`: the key, the text and the signs
 
 ```xml
-<!-- production -->
-<g class="word" data-word-key="2:6:2" data-w="67" data-rasm-uthmani="ٱلَّذِينَ">
-<!-- dev -->
-<g class="word" data-word-key="2:6:2" data-w="67" data-rasm-uthmani="ٱلَّذِينَ" data-rasm="ٱلذين"
-   data-rasm-imlai="الَّذِينَ" data-search="الذين" data-qpc="ٱلَّذِينَ">
+<g class="word" data-word-key="16:44:2" data-text="وَٱلزُّبُرِ">
 ```
 
-| form | on the word group | in `index/by-page/NNN.json` | what it is | example (2:6:2) |
-|---|---|---|---|---|
-| `word_key` | `data-word-key`, both profiles | `word_key` | `surah:ayah:word`, 1-based, all three ordinals and Hafs-specific. **The key, and the only one.** Dense, in order, unique across the corpus. Word N of an ayah is word N of that ayah in the word-by-word-translation-translation release (`docs/HAFS-JSON-SOURCE.md`) | `2:6:2` |
-| `w` | `data-w`, both profiles | `w` | the word's number in the **quran-text** release, the same number in every riwayah it publishes. **Not a key of this format**: its space is 1–77,434 over 77,432 words (a number Hafs does not write is skipped, and `72:16:1` holds two), so never treat it as dense. Release 1.1.2 did not carry it; it is back from release 1.1.3, and is the only attribute added to the word pages. | `67` |
-| `rasm_uthmani` | `data-rasm-uthmani`, both profiles | `rasm_uthmani` | **the print's own text**, full diacritics | `ٱلَّذِينَ` |
-| `rasm` | `data-rasm`, dev only | `rasm` | skeleton of `rasm_uthmani` — the **ink** | `ٱلذين` |
-| `rasm_imlai` | `data-rasm-imlai`, dev only | `rasm_imlai` | modern spelling, **with** marks | `الَّذِينَ` |
-| `search` | `data-search`, dev only | `search` | skeleton of `rasm_imlai` — **the search key** | `الذين` |
-| `qpc` | `data-qpc`, dev only | `qpc` | the same text in KFGQPC codepoints | `ٱلَّذِينَ` |
+```json
+{"word_key": "16:44:2", "line": 2, "box": [91.75, 45.4, 134.79, 76.59], "text": "وَٱلزُّبُرِ", "text_standard": "وَٱلزُّبُرِ", "search": "والزبر", "signs": [{"kind": "waqf", "side": "after", "sign": "ۗ"}]}
+```
 
-Every word has all five forms; in production the last four come from
-the sidecar, keyed by `word_key`, built from the same source and the same
-derivations as the dev attributes (`tools/bundle_extract.text_forms`). The
-bundle checker proves the sidecar's `rasm_uthmani` equals every page's
-`data-rasm-uthmani`. `index/words.json` carries `search` for the whole corpus in one
-file. The shipping library reads inline first and the sidecar second
-(`page.attachWords`, `createLoader({words: true})`).
+| in `index/by-page/NNN.json` | on the page | what it is |
+|---|---|---|
+| `word_key` | `data-word-key` | `surah:ayah:word`, 1-based. **The key, and the only one.** Dense, in order, unique across the corpus. Word N of an ayah is word N of that ayah in quran-text |
+| `line`, `box` | the enclosing `g.line` | the printed line, and the box of the word's ink in viewBox units |
+| `text` | `data-text` | **the word as [quran-text](https://github.com/quran-ws/quran-text) writes it, and nothing else**: no waqf, sajdah or division sign. Its code points are those of the KFGQPC fonts; an ordinary font can show some of them wrongly |
+| `text_standard` | – | the same word in the code points that ordinary fonts know. Use it for copying and for screen readers |
+| `search` | – | the word in modern spelling without marks: **the search key** |
+| `signs` | `data-sign` on each drawing (§6.10) | the signs written with the word. A word without any has no `signs` |
 
-**Which one to use, and this is the part people get wrong:**
+A sign has three fields, with the names of quran-text. The signs are in the order
+they are read.
 
-- **Displaying the text of the page → `data-rasm-uthmani`.** It is the text of
-  record, matching the ink. Composite source: quran.com `text_uthmani` +
-  KFGQPC waqf + DigitalKhatt at iqlab sites (§9.7). From release 2.0.0 the
-  **segmentation** into words, the mark budgets and the `qpc` form come from
-  the quran-text release: `qpc` is its own string for the word, the KFGQPC
-  UthmanicHafs v3 code points exactly as that release writes them.
-- **Matching text to the glyphs on the page → `data-rasm`.** It is the rasm_uthmani
-  skeleton, so it says what shapes are actually drawn.
-- **A search box → `data-search`. Never `data-rasm`.** The rasm is the rasm_uthmani
-  skeleton, and the rasm_uthmani spelling writes several long vowels as *combining
-  marks*, which stripping deletes outright. Nobody types the result:
+| field | values |
+|---|---|
+| `kind` | `division` (۞) · `waqf` · `sajdah_line` (the line over the words of a sajdah) · `sajdah` (۩) |
+| `side` | `before` · `after` the word |
+| `sign` | the character |
 
-  | word | `data-rasm-uthmani` | `data-rasm` (not searchable) | `data-search` (searchable) |
-  |---|---|---|---|
-  | p3 `2:6:2` | `ٱلَّذِينَ` | `ٱلذين` — starts with alef **hamzat_al_wasl** U+0671 | `الذين` |
-  | p10 `2:63:3` | `مِيثَٰقَكُمْ` | `ميثقكم` — the dagger alef U+0670 is gone | `ميثاقكم` |
-  | p272 `16:48:10` | `ظِلَٰلُهُۥ` | `ظلله` | `ظلاله` |
-  | p329 `21:88:7` | `نُـۨجِى` | `نجى` | `ننجي` |
+Marks that belong to the reading of the word stay in the text: the small letters,
+the seen over a sad (§9.1), the maddah.
 
-  Character-set proof over every word: `data-rasm` uses alef-hamzat-al-wasl
-  (U+0671) and **no** alef-maddah (U+0622); `data-search` uses **no**
-  alef-hamzat-al-wasl at all, and does use alef-maddah.
+**To show the text with a font, add the signs.** Without them the reader sees no
+waqf signs:
 
-**Nothing is folded in any of them.** This is deliberate. `ا أ إ آ ٱ` stay
-distinct, `ى` and `ي` stay distinct, `ة` and `ه` stay distinct — `data-search`
-contains all of `ء أ إ آ ؤ ئ ة ى ي` as separate characters. If your users
-expect a forgiving search, fold on **your** side and keep the stored value as
-written:
+```js
+const withSigns = ({text, signs = []}) =>
+  signs.filter(s => s.side === 'before').map(s => s.sign + '\u00A0').join('') + text +
+  signs.filter(s => s.side === 'after').map(s => s.sign).join('');
+
+const page = await (await fetch('index/by-page/272.json')).json();
+page.words.map(withSigns).join(' ');
+```
+
+For an ordinary font, use `text_standard` in place of `text`.
+
+**Nothing is folded in `search`.** `ا أ إ آ` stay distinct, and so do `ى` and `ي`,
+`ة` and `ه`. Fold both sides in your program:
 
 ```js
 const fold = s => s.replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه');
-// DEV profile only: `data-search` is not in the published bundle (§2).
-// For a released bundle, search the `search` column of index/words.json, or
-// the `search` field of index/by-page/NNN.json.
-const hits = [...doc.querySelectorAll('g.word')]
-  .filter(w => fold(w.dataset.search).includes(fold(query)));
+const hits = page.words.filter(w => fold(w.search).includes(fold(query)));
 ```
 
-The six attributes **legitimately disagree** at iqlab sites and around tanwin
-(§9.7, §9.8). That is not corruption. Two further cautions: **`data-search`
-values can contain a space** (the vocative convention, `يَا أَيُّهَا` →
-`يا أيها`), and so can `data-rasm-imlai` values — see §9.4, and never tokenise on
-whitespace.
+Do not search `text`: it writes several long vowels as combining marks, and nobody
+types the result of removing them.
+
+| word | `text` | `search` |
+|---|---|---|
+| `2:6:2` | `ٱلَّذِينَ` | `الذين` |
+| `2:63:3` | `مِيثَٰقَكُمۡ` | `ميثاقكم` |
+| `16:48:10` | `ظِلَٰلُهُۥ` | `ظلاله` |
+| `21:88:7` | `نُـۨجِي` | `ننجي` |
+
+A value of `search` can contain a space (`يَا أَيُّهَا` → `يا أيها`). Never tokenise on
+whitespace (§9.4).
 
 ### 6.2 On `<g class="ayah-fragment">`
 
@@ -578,7 +570,9 @@ Every marker group has both.
 | `data-element-id` | `e1`, `e2`, … | On every word and standalone ink path. **Dev profile only.** Not stable across builds. Never key on it. Unique within a page. Only on word/standalone ink — never on marker, header or polygon paths. |
 | `data-sig` | 16 hex | On the same paths. **Dev profile only.** Outline shape signature used by the review loop. **Not an identity** — §8.5. |
 | `data-cut` | `1` | **Letter bundle, and in `hafs-kfgqpc-1405` the word bundle too.** The outline is a **piece cut from one of the artwork's contours**, not a contour the designer drew. Its points are written at up to six decimals (§5.2's three-decimal rule is about the designer's numbers). §6.9. |
-| `data-at` | integer | **Letter bundle only**, on mark paths and on body paths that keep their `data-mark`: the code-point offset, in the word's `qpc` text, of the character this path draws (a dot points at its letter). Not every mark path carries one — §10.10. |
+| `data-at` | integer | **Letter bundle only**, on mark paths and on body paths that keep their `data-mark`: the code-point offset, in the word's `data-text`, of the character this path draws (a dot points at its letter). A few paths have several offsets with spaces between them. The drawing of a sign has `data-sign` in its place. Not every mark path carries one — §10.10. |
+| `data-sign` | `0`, `1`, … | On the drawing of a sign: its place in the word's `signs`. The same in both bundles. §6.10. |
+| `data-sign-word` | word keys | With `data-sign`, when the drawing is outside its word. One key, or several with spaces between them. §6.10. |
 | `data-form` | `staggered` · `stacked` | Only on the `tanwin` family: how the pair of strokes is drawn. |
 | `data-iqlab` | `iq-<surah>-<ayah>-<word>` | Links a harakah to its small meem at an iqlab site. **Incomplete — §10.4.** |
 | `data-pair` | `mnq-<surah>-<ayah>-<n>` | Links the two halves of a muʿānaqah (§9.3). |
@@ -705,7 +699,7 @@ and not to one letter stays a direct child of the word group.
 A real fragment of `pages/003.svg`, production profile, `d=` values trimmed:
 
 ```xml
-<g class="word" data-word-key="2:6:2" data-w="67" data-rasm-uthmani="ٱلَّذِينَ">
+<g class="word" data-word-key="2:6:2" data-text="ٱلَّذِينَ">
  <g class="letter" data-text="ٱ" data-index="0" data-at="0">
    <path data-kind="body" d="M67.997 354.70…" fill="#231f20" fill-rule="evenodd"/>
    <path data-at="0" data-kind="mark" data-mark="hamzat_al_wasl" d="M69.134 357.86…" …/></g>
@@ -726,7 +720,7 @@ A real fragment of `pages/003.svg`, production profile, `d=` values trimmed:
 |---|---|---|---|
 | `data-index` | every letter group | 0, 1, … | the letter's position in the word's letter sequence, in reading order. Unique within the word. |
 | `data-text` | every letter group | one character | the letter as the word's text writes it (`ٱ`, `ل`, the dagger alif `ٰ` where it is drawn as a letter). |
-| `data-at` | every letter group, and the paths inside it | integer | the code-point offset, in the word's `qpc` text (`index/by-page/NNN.json`), of the character this ink draws. On a mark path it is the mark's own character; a letter's dots point at the letter. |
+| `data-at` | every letter group, and the paths inside it | integer | the code-point offset, in the word's `data-text`, of the character this ink draws. On a mark path it is the mark's own character; a letter's dots point at the letter. |
 | `data-cut` | a body path | `1` | the outline is a piece cut from a contour of the artwork (§6.5). |
 | `data-mark` on a **body** path | a body path | `omitted_alif` · `hamzah` | the stroke is the letter's whole body and is also a named mark: the dagger alif drawn as a letter, and the two fused-hamzah sites (§9.0 (b), p324 `21:28:4` and p341 `22:76:4`). The word page has the same path, same `d`, as `data-kind="mark"`. Select these with `path[data-kind="body"][data-mark]`. |
 | `data-unsplit` | a letter group | `1` | reserved: the ink of several letters that could not be divided, in one group, with all their characters in `data-text` and all their offsets in `data-at`. **No group carries it in this build.** |
@@ -735,8 +729,8 @@ A real fragment of `pages/003.svg`, production profile, `d=` values trimmed:
 the marks follow in the order the ink was found (above, the fathah at offset 3
 is written before the shaddah at offset 2). Order them by `data-at`.
 
-**Index into `qpc` by code point.** Every character of the Hafs text is in the
-Basic Multilingual Plane, so `qpc[n]` is the `n`-th code point in JavaScript and
+**Index into the text by code point.** Every character of the Hafs text is in the
+Basic Multilingual Plane, so `text[n]` is the `n`-th code point in JavaScript and
 in Python alike.
 
 #### Where the division comes from
@@ -795,17 +789,15 @@ letter page set than on the word pages; counting `path[data-mark]` finds the
 same number.
 
 **The index.** `index/pages.json` gives `letters` and `letters_unsplit` per
-page; `index/by-page/NNN.json` gives the same two at the top and `letters` on
-every word. `VERSION.json` carries the totals under `counts` and, under
+page; `index/by-page/NNN.json` gives the same two at the top. `VERSION.json` carries the totals under `counts` and, under
 `letters`, the analyzer commit, the digest of its 604 input pages and the proof
 statement.
 
 ```js
-// every letter of 2:6:2 with the KFGQPC character it draws
-const side = await (await fetch('index/by-page/003.json')).json();
-const qpc  = side.words.find(w => w.word_key === '2:6:2').qpc;
-[...doc.querySelectorAll('g.word[data-word-key="2:6:2"] > g.letter')]
-  .map(g => ({i: +g.dataset.index, text: g.dataset.text, qpc: qpc[+g.dataset.at]}));
+// every letter of 2:6:2 with the character of the word's text it draws
+const word = doc.querySelector('g.word[data-word-key="2:6:2"]');
+[...word.querySelectorAll(':scope > g.letter')]
+  .map(g => ({i: +g.dataset.index, letter: g.dataset.text, character: word.dataset.text[+g.dataset.at]}));
 
 // highlight one letter: style the group, its marks come with it
 doc.querySelector('g.word[data-word-key="2:6:2"] > g.letter[data-index="1"]')
@@ -814,6 +806,32 @@ doc.querySelector('g.word[data-word-key="2:6:2"] > g.letter[data-index="1"]')
 // all the ink of a word, whichever bundle the page is from
 doc.querySelectorAll('g.word[data-word-key="2:6:2"] path');   // not `g.word > path`
 ```
+
+### 6.10 `data-sign`: which drawing is which sign
+
+The path that draws a sign has `data-sign`, the place of the sign in the word's
+`signs`, from 0. The attribute is the same in both bundles and for every kind.
+
+| where the drawing is | attributes | which |
+|---|---|---|
+| inside its word group | `data-sign` | the waqf signs, and ۞ in the letter bundle |
+| outside it | `data-sign` and `data-sign-word` | ۩ and the line over the sajdah words, and ۞ in the word bundle |
+
+```xml
+<path data-sign="0" data-sign-word="16:49:1 16:49:2" data-mark="sajdah_line" …/>
+```
+
+**One sajdah line can serve several words.** `data-sign-word` then has the keys of all
+of them, with spaces between them, in reading order. There is still **one** `data-sign`:
+the line has that same number in `signs` of every word named. Match a key with `~=`:
+
+```js
+doc.querySelector('path[data-sign="0"][data-sign-word~="16:49:2"]');
+```
+
+`scripts/verify_split.py` checks the number in every word of every line, and
+`scripts/test_split_signs.py` tests that check and that the build stops when the words
+of one line would need different numbers.
 
 ---
 
@@ -887,7 +905,7 @@ this and reports `35 mark names`, counting the registry's active set.
 Two further names appear only as **group-level** `data-mark`, never on a path:
 `sajdah` and `hizb` — `hizb` is also a path name.
 
-Codepoints below are what appears in `data-rasm-uthmani`. `family` is what the
+Codepoints below are what appears in `text_standard` and, for a sign, in `signs`. `family` is what the
 registry declares as `data-mark-family`; `category` is the registry's grouping.
 
 ### 8.1 Harakahs (vowels and their companions) — category `harakah`
@@ -1011,8 +1029,7 @@ At two sites the print draws the hamzah **fused to its alif as one contour**
 there holds **no `data-kind="body"` path at all**:
 
 ```xml
-<g class="word" data-word-key="21:28:4" data-rasm-uthmani="أَيْدِيهِمْ" data-rasm="أيديهم"
-   data-rasm-imlai="أَيْدِيهِمْ" data-search="أيديهم" data-qpc="أَيۡدِيهِمۡ">
+<g class="word" data-word-key="21:28:4" data-text="أَيۡدِيهِمۡ">
  <g class="ligature" data-text="ا">
   <path data-element-id="…" data-kind="mark" data-mark="hamzah" data-sig="f2c96fa4a4a90766" d="…"/>
   <path data-element-id="…" data-kind="mark" data-mark="fathah" data-sig="d7a8b5e19121fbe4" d="…"/></g>
@@ -1054,12 +1071,11 @@ one name can have more than one signature, as `fathah` and `small_meem` do.
 drawing. **Never map a codepoint to a mark name from a Unicode table.** Trust
 `data-mark`, or key on (surah, ayah).
 
-At 52:37 `data-rasm-uthmani` writes U+06E3 (seen below) but `data-qpc` writes U+06DC
-— so `data-qpc` has eight U+06DC sites, not seven.
+The saktah is a sign, so it is in `signs` (`waqf`). The seen-for-sad belongs to the reading, so it
+stays in the text; at 52:37 it is U+06E3 (seen below).
 
 ```xml
-<g class="word" data-word-key="21:88:7" data-rasm-uthmani="نُـۨجِى" data-rasm="نجى"
-   data-rasm-imlai="نُنجِي" data-search="ننجي" data-qpc="نُـۨجِي">
+<g class="word" data-word-key="21:88:7" data-text="نُـۨجِي">
 ```
 
 ### 9.2 Pages 1 and 2 are the opening spread
@@ -1080,10 +1096,10 @@ carries `data-duplicate`.
 `data-pair` links the two halves. Exactly 6 paths, 3 pairs, in the corpus.
 
 ```xml
-<g class="word" data-word-key="2:2:4" data-rasm-uthmani="رَيْبَۛ" …>
+<g class="word" data-word-key="2:2:4" data-text="رَيۡبَ" …>
   <path data-element-id="e32" data-kind="mark" data-mark="waqf_al_muanaqah" data-mark-family="waqf"
         data-sig="a482216d539513a5" data-pair="mnq-2-2-1" d="…"/>
-<g class="word" data-word-key="2:2:5" data-rasm-uthmani="فِيهِۛ" …>
+<g class="word" data-word-key="2:2:5" data-text="فِيهِ" …>
   <path data-element-id="e38" data-kind="mark" data-mark="waqf_al_muanaqah" data-mark-family="waqf"
         data-sig="a349de70f401f061" data-pair="mnq-2-2-1" d="…"/>
 ```
@@ -1097,39 +1113,20 @@ carries `data-duplicate`.
 The partners are **not adjacent**. Join on `data-pair`, never on proximity, and
 never on the drawing — they can share the plain-`dot` signature (§9.0e).
 
-### 9.4 Word tokens containing a SPACE
+### 9.4 Spaces inside a value
 
-One word in the whole corpus has a space in its own text: p451
-`data-word-key="37:130:3"`.
-
-```xml
-<g class="word" data-word-key="37:130:3" data-rasm-uthmani="إِلْ يَاسِينَ" data-rasm="إل ياسين"
-   data-rasm-imlai="إِلْ يَاسِينَ" data-search="إل ياسين" data-qpc="إِلۡ يَاسِينَ">
-  <g class="ligature" data-text="ا">…</g>
-  <g class="ligature" data-text="ل">…</g>
-  <g class="ligature" data-text="يا">…</g>
-  <g class="ligature" data-text="سين">…</g></g>
-```
-
-The space breaks the Arabic join, so it draws four runs — but **no attribute
-says where the word break falls**; concatenating the four `data-text` values
-gives `الياسين`.
-
-Space census over all 604 pages:
+No `text` and no `text_standard` has a space: `إِلۡ` and `يَاسِينَ` (37:130, p451) are two
+words, as in the print. 366 values of `search` have one.
 
 | attribute | what the spaces are |
 |---|---|
-| `data-rasm-uthmani` | this word only |
-| `data-rasm` | this word only |
-| `data-qpc` | the `۞ ` prefix, a spaced trailing waqf sign, this word |
-| `data-search` | the rasm_imlai vocative convention (`يَٰٓأَيُّهَا` → `يا أيها`, `يَٰبَنِىٓ` → `يا بني`); others — `ويا قوم`, `ها أنتم`, `سواء السبيل` (60:1:48), `نذير مبين` (71:2:6), `وأن لو` (72:16:1), and this word |
-| `data-rasm-imlai` | the same convention plus detached waqf signs (`رَيْبَ ۛ`) |
+| `search` | the vocative convention (`يَٰٓأَيُّهَا` → `يا أيها`, `يَٰبَنِىٓ` → `يا بني`); others — `ويا قوم`, `ها أنتم`, `سواء السبيل` (60:1:48), `نذير مبين` (71:2:6), `وأن لو` (72:16:1) |
 | `data-text` (ligature) | none |
 
 **Never tokenise a page by splitting text on whitespace.** `data-word-key` is the
 only word key — one printed word can be two words in the modern spelling
 (`سواء السبيل`, `نذير مبين`) and it is still one `<g class="word">`. It also
-means a naive `data-search === query` fails for `يا أيها`; match on a
+means a naive `search === query` fails for `يا أيها`; match on a
 normalised, space-stripped form if you want them to join. Related: `بَعْدَ مَا` (2:181 p27, 8:6 p177, 13:37 p254) is **two words** in this
 print's segmentation, not one spaced token.
 
@@ -1140,12 +1137,12 @@ they are **never** inside a word. The group is emitted immediately **after** the
 last element of its ayah (§5.4).
 
 ```xml
-<!-- p176, complete -->
-<g class="sajdah-mark" data-mark="sajdah" data-ayah-key="7:206">
-  <path data-element-id="e1008" data-kind="mark" data-mark="sajdah_mark" data-mark-family="sajdah"
-        data-sig="8097cfaa6e9371be" data-standalone="1" data-ayah-key="7:206" d="…"/>
-  <path data-element-id="e1009" data-kind="mark" data-mark="sajdah_line" data-mark-family="sajdah"
-        data-standalone="1" data-ayah-key="7:206" d="…"/></g>
+<!-- p272 -->
+<g class="sajdah-mark" data-mark="sajdah" data-ayah-key="16:50">
+  <path data-sign="0" data-sign-word="16:49:1 16:49:2" data-kind="mark" data-mark="sajdah_line"
+        data-mark-family="sajdah" data-standalone="1" data-ayah-key="16:50" d="…"/>
+  <path data-sign="0" data-sign-word="16:50:7" data-kind="mark" data-mark="sajdah_mark"
+        data-mark-family="sajdah" data-standalone="1" data-ayah-key="16:50" d="…"/></g>
 ```
 
 The 15 sites: p176 (7:206), p251 (13:15), p272 (16:50), p293 (17:109), p309
@@ -1168,32 +1165,23 @@ where the banner marks the division instead. 41 of 41, no exceptions.
 **Use `data-rubu-al-hizb-start` / `data-hizb-start` / `data-juz-start` for divisions, and
 `g.division-mark` only when you want the drawn rosette.**
 
-Where the rosette sits, and whether the rubʿ character U+06DE `۞` is in the
-word text, **differs between the two bundles**:
+The text of the word never holds `۞`: it is a sign of the ayah's first word, with
+`kind` `division` and `side` `before`. Where the rosette sits **differs between
+the two bundles**:
 
 | | word bundle | letter bundle |
 |---|---|---|
-| the rosette group | a standalone `<g class="division-mark">`, emitted immediately **before** the first element of that ayah (§5.4); its path has `data-standalone="1"` | the **first child of the ayah's first word**; its path has `data-at="0"` and no `data-standalone` |
-| `۞` in the word's text | **absent** from every form | the display forms — `data-rasm-uthmani` on the page, `qpc`, `rasm_uthmani` and `rasm_imlai` in the index — begin with `۞` + U+00A0 NO-BREAK SPACE; `rasm` and `search` do not carry it |
+| the rosette group | a standalone `<g class="division-mark">`, emitted immediately **before** the first element of that ayah (§5.4); its path has `data-standalone="1"`, `data-sign` and `data-sign-word` | the **first child of the ayah's first word**; its path has `data-sign` alone |
 | the word's `box` in the index | the word's letters | the letters **and the rosette** |
 
 ```xml
 <!-- letter bundle -->
-<g class="word" data-word-key="2:26:1" data-w="361" data-rasm-uthmani="۞ إِنَّ">
+<g class="word" data-word-key="2:26:1" data-text="إِنَّ">
   <g class="division-mark" data-mark="hizb" data-ayah-key="2:26" …>
-    <path data-at="0" data-kind="mark" data-mark="hizb" data-ayah-key="2:26" d="…"/></g>
+    <path data-sign="0" data-kind="mark" data-mark="hizb" data-ayah-key="2:26" d="…"/></g>
   <g class="letter" …>…</g>
 </g>
 ```
-
-In the letter bundle the sign is a character of the word so that its ink links
-to a character like every other path: `data-at` of every letter of such a word
-counts from the start of the prefixed string. The form with the no-break space
-is how the King Fahd Complex's own word-by-word data prints the sign.
-
-**Compare word text across the two bundles with `rasm` or `search`**, or strip
-a leading `۞` and U+00A0 first. `data-word-key` and `data-w` are the same in
-both bundles.
 
 ### 9.7 Iqlab: ONE harakah + a small meem, not tanwin + meem
 
@@ -1202,24 +1190,21 @@ or a low form (U+06ED ۭ)**; the low form is often fused into neighbouring ink.
 
 ```xml
 <!-- p104, high form -->
-<g class="word" data-word-key="4:165:9" data-rasm-uthmani="حُجَّةُۢ" data-rasm="حجة"
-   data-rasm-imlai="حُجَّةٌ" data-search="حجة" data-qpc="حُجَّةُۢ">
+<g class="word" data-word-key="4:165:9" data-text="حُجَّةُۢ">
   <path data-element-id="e404" data-kind="mark" data-mark="dammah"      data-iqlab="iq-4-165-9" d="…"/>
   <path data-element-id="e405" data-kind="mark" data-mark="small_meem" data-iqlab="iq-4-165-9" d="…"/></g>
 
 <!-- p85, low form -->
-<g class="word" data-word-key="4:41:6" data-rasm-uthmani="أُمَّةِۭ" data-rasm="أمة"
-   data-rasm-imlai="أُمَّةٍ" data-search="أمة" data-qpc="أُمَّةِۭ">
+<g class="word" data-word-key="4:41:6" data-text="أُمَّةِۭ">
   <path data-element-id="…" data-kind="mark" data-mark="kasrah"      data-iqlab="iq-4-41-6" d="…"/>
   <path data-element-id="…" data-kind="mark" data-mark="small_meem" data-iqlab="iq-4-41-6" d="…"/></g>
 ```
 
 Three consequences:
 
-1. **`data-rasm-uthmani` here is deliberately NOT quran.com's `text_uthmani`.** It
-   writes `ُ` / `ِ` where quran.com writes `ٌ` / `ٍ`, matching `data-qpc` and the
-   ink. `data-rasm-imlai` (and therefore `data-search`) still follows the tanwin
-   convention. **The attributes disagree on purpose at every iqlab site.**
+1. **`text` and `text_standard` are deliberately NOT quran.com's `text_uthmani` here.**
+   They write `ُ` / `ِ` where quran.com writes `ٌ` / `ٍ`, matching the ink. `search`
+   has no marks, so it is not affected.
 2. **`data-mark="small_meem"` does not say which form it is.** Take it from the
    word text.
 3. `data-iqlab` pairs the harakah with the meem, but not at every site —
@@ -1227,9 +1212,7 @@ Three consequences:
 
 ### 9.8 Open tanwin (U+08F0–U+08F2)
 
-`data-rasm-uthmani` uses the open forms: U+08F0 `ࣰ`, U+08F1 `ࣱ`,
-U+08F2 `ࣲ`. `data-qpc` uses the QPC forms instead
-(`سَنَةٗ` where rasm_uthmani has `سَنَةࣰ`); neither open form appears in `data-qpc`.
+`text` and `text_standard` use the open forms: U+08F0 `ࣰ`, U+08F1 `ࣱ`, U+08F2 `ࣲ`.
 
 **These are not mojibake and not a non-standard encoding — they are this
 print's orthography.** Normalise to families for comparison; never re-encode the
@@ -1243,8 +1226,7 @@ The tanwin of a word-final `ة` floats into the gap toward the next word. p350
 `24:2:12`:
 
 ```xml
-<g class="word" data-word-key="24:2:12" data-rasm-uthmani="رَأْفَةࣱ" data-rasm="رأفة"
-   data-rasm-imlai="رَأْفَةٌ" data-search="رأفة" data-qpc="رَأۡفَةٞ">
+<g class="word" data-word-key="24:2:12" data-text="رَأۡفَةࣱ">
   … <path data-element-id="e197" data-kind="mark" data-mark="tanwin_al_damm"
           data-mark-family="diacritic tanwin" data-form="staggered" d="…"/></g>
 ```
@@ -1264,13 +1246,12 @@ letters** — and they sit clear of their own word's ink, always **nearer the ne
 word**.
 
 ```xml
-<g class="word" data-word-key="16:48:10" data-rasm-uthmani="ظِلَٰلُهُۥ" data-rasm="ظلله"
-   data-rasm-imlai="ظِلَالُهُ" data-search="ظلاله" data-qpc="ظِلَٰلُهُۥ">
+<g class="word" data-word-key="16:48:10" data-text="ظِلَٰلُهُۥ">
  <g class="ligature" data-text="ظلله">
   … <path data-element-id="e536" data-kind="mark" data-mark="small_waw" d="…"/></g></g>
 ```
 
-`data-rasm` has no waw; `data-rasm-imlai` and `data-search` drop the ۥ entirely.
+`search` drops the ۥ.
 
 ### 9.11 The silent alef of واو الجماعة
 
@@ -1279,8 +1260,7 @@ marks it silent (`rounded_zero`, U+06DF) is emitted in the **previous** ligature
 group, not on the alef. p11 `2:70:1`:
 
 ```xml
-<g class="word" data-word-key="2:70:1" data-rasm-uthmani="قَالُوا۟" data-rasm="قالوا"
-   data-rasm-imlai="قَالُوا" data-search="قالوا" data-qpc="قَالُواْ">
+<g class="word" data-word-key="2:70:1" data-text="قَالُواْ">
  <g class="ligature" data-text="قا">…</g>
  <g class="ligature" data-text="لو">
   <path data-element-id="e4" data-kind="body" d="…"/>
@@ -1325,7 +1305,7 @@ links to its own. See §7.)*
 
 ### 10.3 The ligature layer is not a letter segmentation *(dev profile)*
 
-Comparing each word's concatenated `data-text` against its `data-rasm`
+Comparing the concatenated `data-text` of a word's ligatures against its letters
 (normalising hamzah seats, alef forms, `ى`/`ي` and `ة`/`ه`): in some words the
 groups come in a different order from the rasm, and in some they spell
 **fewer** letters than the rasm. In **no** word do they spell more.
@@ -1334,8 +1314,7 @@ Examples: p15 `2:98:5` `وملئكته` emits one group `['و']`; p17 `2:110:2`
 `ٱلصلوة` emits `['ا','لصلو']` and the `ة` has no group at all. **Some groups hold
 zero `body` paths** (legitimately at the two fused-hamzah sites — §9.0b).
 
-**Use `data-rasm-uthmani` / `data-rasm` on the word as the text of record.** Treat
-`data-text` as a hint about which letters a group's ink covers, never as a
+**Use `data-text` on the word as the text of record.** Treat `data-text` on a ligature as a hint about which letters a group's ink covers, never as a
 spelling, and never pair group *i* with letter run *i*. This is why the layer is
 dropped in the production profile.
 
@@ -1386,8 +1365,9 @@ The format document of release 1.1.2 described the sajdah on p379 as two
 groups, the line keyed `27:24` and the sign `27:26`, and the one on p480 the
 same way with `41:37` and `41:38`. In this release each is one `sajdah-mark`
 group, holding the sign and the line, with `data-ayah-key` `27:26` and
-`41:38`. A consumer that needs the ayah the line is drawn over must take it
-from the geometry.
+`41:38`. The words the line is drawn over are in its `data-sign-word`, and
+their ayah can be an earlier one (p272: the line is over `16:49:1 16:49:2` in
+the group of `16:50`).
 
 ### 10.7 Element order inside a word is not right-to-left
 
@@ -1403,11 +1383,10 @@ example p11, p262 `لَّوۡمَا` and p451.
 ### 10.9 The SVG is authoritative; the index is derived — with one exception
 
 Every value in `index/` is read back out of the shipped pages, so the two
-cannot drift unnoticed. The one exception, by design since 2026-09-04: the four
-derived text forms (`rasm`, `rasm_imlai`, `search`, `qpc`) are not on a production
-word group at all (§6.1) and come from the verified word cache, through the
-same derivations the dev profile uses inline. The checker proves the cache and
-every page agree on `rasm_uthmani`. Always read `words.json`'s own `fields` array
+cannot drift unnoticed. The exception is `text_standard`, `search` and `signs`,
+which are not on the page (§6.1). `scripts/verify_split.py` proves that `text`
+is that of quran-text in every word, and that every sign has one drawing with
+its right number. Always read `words.json`'s own `fields` array
 rather than assuming a column order.
 
 ### 10.10 The letter layer: what is and is not claimed *(letter bundle)*
@@ -1437,9 +1416,9 @@ inside a connecting stroke is a convention of the tool, not a fact of the print.
 - **Marks placed by the join, not by the analyzer:** by position, and by
   count (§6.9). The reviewer checked the positional ones on a sheet; they are
   listed per page in the build's notes, not in the bundle.
-- **Some mark paths carry no `data-at`.** The sajdah sign and its line are no
-  character of a word. The others could not be paired with a character of
-  `qpc` without a guess: p11 `2:72:4` (hamzah),
+- **Some mark paths carry no `data-at`.** The drawing of a sign has `data-sign`
+  instead (§6.10). The others could not be paired with a character of
+  the text without a guess: p11 `2:72:4` (hamzah),
   p282 `17:7:12` (maddah, small waw), p525 `52:37:7` (seen al-qiraah).
 - **Glyphs with no ink are a word-level matter.** Where a neighbouring word
   holds a letter's ink in the word bundle, no letter group of the right word
@@ -1484,13 +1463,18 @@ frag.dataset.ayahFragments === String(
 
 // ---- the plain text of a printed line ----
 [...doc.querySelectorAll('g.line[data-line="7"] g.word')]
-  .map(w => w.dataset.rasmUthmani).join(' ');
+  .map(w => w.dataset.text).join(' ');
 
-// ---- search this page (DEV profile: data-search is not in the bundle, §2) ----
+// ---- search this page ----
+const page = await (await fetch('index/by-page/042.json')).json();
 const fold = s => s.replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه');
-[...doc.querySelectorAll('g.word')]
-  .filter(w => fold(w.dataset.search).includes(fold('الرحمن')))
-  .map(w => w.dataset.wordKey);
+page.words.filter(w => fold(w.search).includes(fold('الرحمن'))).map(w => w.word_key);
+
+// ---- hide the waqf signs, or find the drawing of one sign ----
+doc.querySelectorAll('path[data-sign][data-mark-family~="waqf"]').forEach(p => p.remove());
+const drawing = (key, i) =>
+  doc.querySelector(`g.word[data-word-key="${key}"] path[data-sign="${i}"]`)
+  ?? doc.querySelector(`path[data-sign="${i}"][data-sign-word~="${key}"]`);
 
 // ---- colour the dots differently from the harakahs ----
 doc.querySelectorAll('path[data-mark-family~="dots"]')
@@ -1548,6 +1532,7 @@ box  = next(w["box"] for w in pg["words"] if w["word_key"] == "2:255:3")
 | surah-name / basmalah groups | 114 / 112 (basmalah absent for surahs 1 and 9) |
 | named marks belonging to no word | all `data-standalone="1"`: the hizb rosettes and sajdah paths in the word bundle, the sajdah paths in the letter bundle, where a rosette is its word's first child (§9.6) |
 | hizb rosettes / rubʿ boundaries | 199 / 240 (every boundary carries `data-rubu-al-hizb-start`) |
-| sajdah signs | 15, one group per site |
+| sajdah signs | 15, one group per site; the 15 lines are over 26 words |
+| drawings with `data-sign` | one for every sign of `signs`; a sajdah line is one drawing for all its words |
 | letter groups (letter bundle) | every one with `data-at` and a body path; 0 unsplit |
 | `ayahPolygon` paths (dev only) | one per ayah |

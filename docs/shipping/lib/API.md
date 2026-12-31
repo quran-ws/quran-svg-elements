@@ -11,11 +11,12 @@ are stated in this directory].**
 - **`target`** — anything [`page.resolve()`](#pageresolvetarget) accepts: `'page'`,
   an ayah key `'2:255'`, a word key `'2:255:3'`, `{line: 7}`, `{ayah, wordKeys, surah}`,
   a `Word`, an `Ayah`, a `Line`, an element, or an array of any of those.
-- **`form`** — one of `'rasm_uthmani' | 'rasm_imlai' | 'qpc' | 'rasm' | 'search'`
-  (`TEXT_FORMS`). Default `'rasm_uthmani'` for display, `'search'` for searching.
-  A production page carries only `rasm_uthmani` inline; the other four come from the
-  page's sidecar `index/by-page/NNN.json` once attached (`createLoader({words:
-  true})` or `page.attachWords()`), and read as `null` before that.
+- **`form`** — one of `'text' | 'text_standard' | 'search'` (`TEXT_FORMS`). `'text'` is
+  the text of quran-text and needs a font of the Complex. `'text_standard'` is for
+  copying, screen readers and ordinary fonts. `'search'` is for searching. A page carries
+  only `text` inline; the others come from the page's sidecar `index/by-page/NNN.json`
+  once attached (`createLoader({words: true})` or `page.attachWords()`), and read as
+  `null` before that. **No form has the signs**: see [`word.signs`](#wordsigns).
 - **Handles.** Every mutating call returns an object with **`.remove()`** that undoes
   exactly what it did and nothing else. There is no global reset.
 - **Ownership.** `MushafPage.load()` and `page.clone()` give you a page you own.
@@ -50,7 +51,7 @@ two callers can never disturb each other.
 | `fetch` | `globalThis.fetch` | inject your own |
 | `cache` | `true` | |
 | `stripPolygons` | `true` | drop the dev-only `path.ayahPolygon` layer (§5.3 of FORMAT: different frame, sits on top, swallows pointer events) |
-| `words` | `null` | also fetch and attach the page's text sidecar `index/by-page/NNN.json` (FORMAT §6.1). `true` → `baseUrl + '../index/by-page/'` (or the release's `index/by-page/` with `version`); a string → that base; a function → `n => url`. A production page has only `data-rasm-uthmani` inline, so `search()` and the other four forms need this. A sidecar that fails to fetch throws. |
+| `words` | `null` | also fetch and attach the page's text sidecar `index/by-page/NNN.json` (FORMAT §6.1). `true` → `baseUrl + '../index/by-page/'` (or the release's `index/by-page/` with `version`); a string → that base; a function → `n => url`. A page has only `data-text` inline, so `search()`, `word.signs` and the other forms need this. A sidecar that fails to fetch throws. |
 | `root` | – | with `version`: the folder that holds the version folders, e.g. `'https://cdn.quran.ws/svg/elements/'` |
 | `version` | – | `'v1.1.2'`, `'v2.0.0'`, … or `'latest'`. When given, the page base is read off the published manifests ([`resolveRelease`](#resolvereleaseroot-version-level-fetch--promiserelease)) and `baseUrl` is ignored |
 | `level` | `'words'` | `'words'` \| `'letters'`, with `version` |
@@ -88,12 +89,17 @@ hide the mistake.
 
 Attach `index/by-page/NNN.json` by hand (the object, its `words` array, or a
 wordKey-keyed object / `Map`). Records are keyed by `word_key`, as the shipped sidecar spells it, or `wordKey`. Returns the record count. Carried by `clone()`. After
-this, `word.form()`, `word.text`, `page.text()` and `page.search()` read the four
-derived forms from it; an inline attribute (dev profile) always wins.
+this, `word.form()`, `word.text`, `word.signs`, `page.text()` and `page.search()` read
+from it; an inline attribute always wins.
 
 ### `page.hasForm(form)` → `boolean`
 
-Whether `form` is readable on this page — inline or attached. `rasm_uthmani` always is.
+Whether `form` is readable on this page — inline or attached. `text` always is.
+
+### `page.plainForm` → `string`
+
+`'text_standard'` when the sidecar is attached, else `'text'`. The default form of
+`attachSelection` and `annotate`.
 
 ### `MushafPage.load(n, options)`
 
@@ -246,6 +252,18 @@ lines that hold no words), `box()`.
 
 ### `page.wordCount`
 
+### `word.signs`
+The signs written with the word: waqf, sajdah, the line over the words of a sajdah, and
+the division sign ۞. An array of `{kind, side, sign}` in the order they are read, `[]` for
+a word without any, `null` when no sidecar is attached.
+
+### `word.signPath(i)` → `Element | null`
+The path that draws sign number `i` of `word.signs`, inside the word or beside it. One
+sajdah line can serve several words: each of them returns the same path.
+
+### `withSigns(text, signs)` → `string`
+The text of a word with its signs around it, for showing it with a text font.
+
 ### `word.paths()` → `Element[]`
 Every path of the word **at any depth**. On a letter page a word's ink is one level down,
 inside its `g.letter` groups, so `g.word > path` finds only its word-level marks there —
@@ -266,7 +284,7 @@ to decide what to offer.
 ```js
 const page = await createLoader({ baseUrl: 'letters/pages/', words: true })(3);
 const w = page.word('2:6:2');
-w.letters().map(l => [l.index, l.text, l.at, l.qpc, l.markNames()]);
+w.letters().map(l => [l.index, l.text, l.at, l.character, l.markNames()]);
 page.highlight(w.letter(1), { fill: '#15705d' });          // one letter, its marks with it
 page.onTap(r => console.log(r.letter?.key, r.letter?.text), { level: 'letter' });
 ```
@@ -278,7 +296,7 @@ The word's letters in reading order (`data-index`). `[]` on a word page.
 One letter by its 0-based place in the word.
 
 ### `word.letterAt(offset)` · `page.letterAt(wordKey, offset)` → `Letter | null`
-The letter that draws code point `offset` of the word's `qpc` text: the group whose
+The letter that draws code point `offset` of the word's text: the group whose
 `data-at` is `offset`, else the letter holding a mark path with that `data-at` (a mark's
 `data-at` is its own character). `null` for a word-level mark and for an offset nothing
 draws.
@@ -303,8 +321,8 @@ The letter a `g.letter` element, or any node inside one, belongs to.
 | `word` | its `Word`; also `wordKey`, `ayahKey`, `line` |
 | `index` | `data-index`, 0-based, reading order |
 | `text` | `data-text`: the letter as the word's text writes it |
-| `at` | `data-at`: the code-point offset into the word's `qpc` form (`null` if absent) |
-| `qpc` | the character at `at` in the word's `qpc` text — needs the sidecar on a production page; `null` without it |
+| `at` | `data-at`: the code-point offset into the word's text (`null` if absent) |
+| `character` | the character at `at` in the word's text |
 | `key` | `'wordKey/index'`, unique on the page. A label; the files carry no such key |
 | `paths()` | every path: body, then marks as the file has them |
 | `body()` | the `data-kind="body"` paths — a whole contour, or a piece cut from one |
@@ -350,19 +368,21 @@ word result fires as at word level. Hover fires once per letter entered.
 
 ## Text
 
-### `page.text(target, {form, wordSep, lineSep})` → `string`
+### `page.text(target, {form, signs, wordSep, lineSep})` → `string`
 
-Text of anything, in any form. Line breaks are **the mushaf's own**.
+Text of anything, in any form. Line breaks are **the mushaf's own**. The forms have no
+signs; `signs: true` adds them (needs the sidecar).
 
 ```js
 page.text('2:255');                        // the ayah, with its printed line breaks
+page.text('2:255', {signs: true});         // the same, with its waqf signs
 page.text({line: 7});                      // one printed line
 page.text('page', {form: 'search'});       // the whole page, bare
 page.text(hits.map(h => h.word));          // whatever you just found
 ```
 
-Never tokenise the result on whitespace to recover words: one printed word can contain
-a space (`إِلْ يَاسِينَ`, and 367 `data-search` values). `data-word-key` is the only key.
+Never tokenise the result on whitespace to recover words: 366 values of `search` contain
+a space. `data-word-key` is the only key.
 
 ---
 
@@ -375,7 +395,7 @@ scroll to it directly.
 
 | option | default | |
 |---|---|---|
-| `form` | `'search'` | the diacritic-free key. **Never use `'rasm'` for a search box** — it is the *rasm_uthmani* skeleton, so stripping deletes long vowels written as combining marks. On a production page the form lives in the sidecar: load with `createLoader({words: true})` or call `page.attachWords()` first, or `search()` throws an error that says so |
+| `form` | `'search'` | the diacritic-free key in modern spelling. `'text'` is the wrong choice for a search box: it writes long vowels as combining marks. The form lives in the sidecar: load with `createLoader({words: true})` or call `page.attachWords()` first, or `search()` throws an error that says so |
 | `mode` | `'includes'` | `'exact'`, `'prefix'`, `'regex'` |
 | `normalize` | `true` | apply [`normalizeQuery`](#normalizequerys) to both sides |
 | `loose` | `true` | if the strict pass found **nothing**, retry with [`loosenQuery`](#loosekeys). Never widens a query that already matched |
@@ -679,7 +699,7 @@ Fires **once per word entered**. `{level: 'word'|'ayah', maxDistance, gapBias, o
 plus any `acquireHitLayer` option.
 
 ```js
-const h = onWordHover(page, ({word}) => tip.textContent = word.text.rasm_uthmani);
+const h = onWordHover(page, ({word}) => tip.textContent = word.form('text_standard'));
 h.remove();     // releases its reference to the layer; other consumers keep theirs
 ```
 
@@ -729,7 +749,7 @@ on top of the shared hit layer. The page must be mounted.
 | option | default | |
 |---|---|---|
 | `mount` | the svg's parent | the positioned container |
-| `form` | `'rasm_uthmani'` | what the spans carry **and** what Ctrl+C copies |
+| `form` | `page.plainForm` | what the spans carry **and** what Ctrl+C copies |
 | `citation` | `false` | `true` → `"…text… (2:255)"`; or `fn(words, text, ayahKeys) → string` |
 | `onSelect` | – | `({text, words, ayahKeys})` on every change |
 | `copy` | `true` | install the `copy` handler |
@@ -1192,7 +1212,7 @@ purpose** — fold on your side and keep the file as written.
 Additionally drops bare alef and hamzah, so a typed `الرحمان` finds the printed
 `الرحمن`. Used only as the second pass in `search`.
 
-### `TEXT_FORMS`, `SVGNS`, `version`
+### `TEXT_FORMS`, `withSigns`, `SVGNS`, `version`
 ### `boxInView(svg, el)` · `whileRendered(el, fn)`
 The geometry primitives, exported for building your own helpers.
 
