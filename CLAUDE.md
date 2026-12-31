@@ -690,6 +690,10 @@ builds — `3.6b` now asserts it only when the page carries it.
   72:16:1 `وَأَلَّوِ` holds both 73950 and 73951), and those gaps belong to a scheme
   spanning every mushaf, not to this one (`docs/HAFS-JSON-SOURCE.md`). Its `e`/`ln`
   are not adopted.
+- **The pipeline and the published bundle name the word text differently, since 5.0.0.**
+  The pages `emit_pages.py` writes, and every audit here, carry `data-rasm-uthmani`. The
+  published pages carry `data-text`, and the signs are separate: `scripts/split_signs.py`
+  makes that change on the finished archives (`docs/shipping/FORMAT.md` §6.1).
 - **The KFGQPC text of record is quran-ws/quran-text, adopted 2026-09-09**
   (`QSVG_WSTEXT`, default on, `=0` byte-identical). This is the KFGQPC side only:
   `data-rasm-uthmani` and the budgets behind it still come from quran.com +

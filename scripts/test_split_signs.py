@@ -3,9 +3,10 @@
 
 Small pages with made-up words: the words of the Quran are tested on the archives, by verify_split.py.
 """
-import collections, unittest
+import collections, tempfile, unittest
+from pathlib import Path
 
-import split_signs, verify_split
+import restamp_bundle, split_signs, verify_split
 
 LINE = {"kind": "sajdah_line", "side": "after", "sign": "\u06e4"}
 SAJDAH = {"kind": "sajdah", "side": "after", "sign": "\u06e9"}
@@ -76,6 +77,27 @@ class Index(unittest.TestCase):
     def test_a_text_that_is_not_that_of_quran_text_stops(self):
         with self.assertRaises(SystemExit):
             split_signs.index_page(self.page("ab\u06e9", "AB\u06e9"), {"1:1:1": ("ab", [LINE, SAJDAH])})
+
+
+class CorrectionsOfASplitArchive(unittest.TestCase):
+    """restamp_bundle.py on an archive of 5.0.0: the corrections are in it, and nothing may change."""
+
+    def correct(self, signs):
+        page = {"schema_version": "3.0.0", "words": [{"word_key": "1:1:1", "text": "ab", "signs": signs}]}
+        files = {"index/by-page/001.json": restamp_bundle.dump(page)}
+        before = dict(files)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "corrections.tsv")
+            path.write_text("word_key\tfield\tnow\twanted\n1:1:1\tqpc\tab\tab\u06e4\u06e9\n", encoding="utf-8")
+            changed = restamp_bundle.correct(files, path)
+        self.assertEqual((changed, files), (0, before))
+
+    def test_a_correction_that_is_there_changes_nothing(self):
+        self.correct([LINE, SAJDAH])
+
+    def test_a_correction_that_is_not_there_stops(self):
+        with self.assertRaises(SystemExit):
+            self.correct([LINE])
 
 
 if __name__ == "__main__":

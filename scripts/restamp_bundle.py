@@ -20,6 +20,9 @@ Reads the archive of a bundle and writes quran-svg-elements-<mushaf>-<level>.tar
   the step from the format of 4.0.0 to that of 5.0.0;
 - CHECKSUMS.txt is written again.
 
+An archive of 5.0.0 or later has its signs separated and its words corrected already: run it without
+--text. Each correction is then compared with the archive, and a difference stops the run.
+
 It stops if a page or an index differs in anything but the name, the version
 and those corrections. The same input
 gives the same bytes.
@@ -65,8 +68,24 @@ def dump(data):
     return json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
 
 
+def is_split(files):
+    """True if the signs of this bundle are separate from its text, as they are from 5.0.0 on."""
+    return json.loads(files["index/by-page/001.json"])["schema_version"].split(".")[0] == "3"
+
+
+def whole(word):
+    """The text of a word with its signs, as `qpc` had it before 5.0.0."""
+    signs = word.get("signs", ())
+    return ("".join(g["sign"] + "\u00a0" for g in signs if g["side"] == "before") + word["text"]
+            + "".join(g["sign"] for g in signs if g["side"] == "after"))
+
+
 def correct(files, path):
-    """Apply a list of corrections to the page indexes. A word that has neither text stops the build."""
+    """Apply a list of corrections to the page indexes. A word that has neither text stops the build.
+
+    If the signs are separate, the corrections are there already: a word without its own stops the build.
+    """
+    done = is_split(files)
     todo = {}
     for line in path.read_text(encoding="utf-8").splitlines()[1:]:
         key, field, now, wanted = line.split("\t")
@@ -79,6 +98,10 @@ def correct(files, path):
             sys.exit(f"{name}: writing it again does not give the same bytes")
         for word in page["words"]:
             for field, now, wanted in todo.pop(word["word_key"], ()):
+                if done:
+                    if field != "qpc" or whole(word) != wanted:
+                        sys.exit(f"{word['word_key']}: the correction of {field} is not in the archive")
+                    continue
                 if word[field] not in (now, wanted):
                     sys.exit(f"{word['word_key']}: {field} is {word[field]!r}, not {now!r}")
                 changed += word[field] != wanted
@@ -179,6 +202,9 @@ def main():
         sys.exit(f"the folder is {top}, but VERSION.json says {old}")
     if old.rsplit("-", 1)[1] != args.mushaf.rsplit("-", 1)[1]:
         sys.exit(f"{old} and {args.mushaf} are not prints of one year")
+
+    if args.text and is_split(files):
+        sys.exit("the signs of this archive are separate already: run it without --text")
 
     was, now = old.encode(), args.mushaf.encode()
     stamp = re.compile(rb"(quran\.ws:quran-svg-elements-" + re.escape(now) + rb"-(?:words|letters)):v[0-9.]+[0-9]")
