@@ -1,3 +1,10 @@
+# What changed in `FORMAT.md` — 2026-12-31, release 5.0.0
+
+**Breaking for consumers.** The text of a word is separated from its signs (§6.1, §6.10, §9.5, §9.6).
+[`RELEASE-v5.0.0.md`](RELEASE-v5.0.0.md) lists the old and new fields and attributes.
+
+---
+
 # What changed in `FORMAT.md` — 2026-12-31, release 4.0.0
 
 **Breaking for consumers.** The mushafs are `hafs-kfgqpc-1441` and `hafs-kfgqpc-1405`, the names of

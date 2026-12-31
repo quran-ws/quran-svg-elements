@@ -108,25 +108,22 @@ try {
      [prod.ayah('2:255').words().length, prod.search('الله', { mode: 'exact' }).length],
      [p42.ayah('2:255').words().length, 5]);
 
-  /* production profile, as SHIPPED since 2026-09-04: data-rasm-uthmani only on the
-     word group; rasm / rasm_imlai / search / qpc come from index/by-page/NNN.json */
-  const sidecar = { words: p42.words().map(w => ({ wordKey: w.wordKey, ...w.text })) };
-  prod.el.querySelectorAll('g.word').forEach(g => {
-    for (const k of ['rasm', 'rasm_imlai', 'search', 'qpc']) delete g.dataset[M.datasetKey(k)];
-  });
+  /* as shipped: data-text only on the word group; the rest comes from
+     index/by-page/NNN.json */
+  const sidecar = { words: p42.words().map(w => ({ wordKey: w.wordKey, ...w.text, signs: w.signs })) };
   prod.attachWords([]);   // a clone of a production page carries its sidecar; start bare
-  eq('1.18 a shipped production word has rasm_uthmani inline and the rest null',
-     [prod.word('2:255:1').form('rasm_uthmani') !== null, prod.word('2:255:1').form('search'),
-      prod.word('2:255:1').text.rasm],
+  eq('1.18 a shipped production word has its text inline and the rest null',
+     [prod.word('2:255:1').form('text') !== null, prod.word('2:255:1').form('search'),
+      prod.word('2:255:1').signs],
      [true, null, null]);
-  eq('1.19 hasForm() says search is missing', [prod.hasForm('rasm_uthmani'), prod.hasForm('search')],
+  eq('1.19 hasForm() says search is missing', [prod.hasForm('text'), prod.hasForm('search')],
      [true, false]);
   let threw = null;
   try { prod.search('الله'); } catch (e) { threw = e.message; }
   ok('1.20 search() on a bare production page throws a message naming the sidecar',
      threw && /attachWords|index\/by-page/.test(threw), threw);
   eq('1.21 attachWords() returns the record count', prod.attachWords(sidecar), p42.wordCount);
-  eq('1.22 after attachWords the five forms match the dev page',
+  eq('1.22 after attachWords every form is there',
      prod.word('2:255:1').text, p42.word('2:255:1').text);
   eq('1.23 search works from the sidecar',
      prod.search('الله', { mode: 'exact' }).map(m => m.wordKey),
@@ -136,8 +133,8 @@ try {
   eq('1.25 clone() carries the sidecar',
      prod.clone().word('2:255:1').form('search'), p42.word('2:255:1').form('search'));
   eq('1.26 inline attributes win over the sidecar',
-     p42.clone().attachWords({ words: [{ wordKey: '2:255:1', search: 'WRONG' }] }) && p42.word('2:255:1').form('search'),
-     sidecar.words.find(r => r.wordKey === '2:255:1').search);
+     p42.clone().attachWords({ words: [{ wordKey: '2:255:1', text: 'WRONG' }] }) && p42.word('2:255:1').form('text'),
+     sidecar.words.find(r => r.wordKey === '2:255:1').text);
   {
     const seen = [];
     const stub = async u => {
@@ -192,8 +189,8 @@ try {
 
   /* words */
   const w = p42.word('2:255:1');
-  eq('2.15 word text, all five forms', Object.keys(w.text).sort(),
-     ['qpc', 'rasm', 'rasm_imlai', 'rasm_uthmani', 'search']);
+  eq('2.15 word text, all the forms', Object.keys(w.text).sort(),
+     ['search', 'text', 'text_standard']);
   eq('2.16 word identity', [w.surah, w.ayah, w.number, w.ayahKey, w.line],
      [2, 255, 1, '2:255', Number(w.el.closest('g.line').dataset.line)]);
   eq('2.16b 2:255 opens on line 8', w.line, 8);
@@ -215,22 +212,34 @@ try {
   }
 
   /* ============================================ 3. text extraction */
-  const t255 = p42.text('2:255', { form: 'rasm_uthmani' });
+  const t255 = p42.text('2:255', { form: 'text' });
   ok('3.1 ayah text starts with its own first word',
-     t255.startsWith(p42.word('2:255:1').text.rasm_uthmani), t255.slice(0, 20));
+     t255.startsWith(p42.word('2:255:1').text.text), t255.slice(0, 20));
   eq('3.2 ayah text word count', t255.split(/[\s\n]+/).length, a255.words().length);
   ok('3.3 a multi-line ayah carries the mushaf line breaks', t255.includes('\n'));
   eq('3.4 line text', p42.line(4).words().length, p42.words({ line: 4 }).length);
   eq('3.5 page text has every word',
      p42.text('page').split(/[\s\n]+/).length, p42.wordCount);
-  eq('3.6 every always-present form is extractable',
-     M.TEXT_FORMS.filter(f => f !== 'qpc').map(f => p42.text('2:255:1', { form: f }).length > 0),
-     [true, true, true, true]);
-  /* qpc rides on .cache/words-qpc/, which a checkout need not have; the emitter
-     writes data-qpc only where it has one. Assert it only when the page has it. */
-  ok('3.6b qpc is extractable when the page carries it',
-     !p42.hasForm('qpc') || p42.text('2:255:1', { form: 'qpc' }).length > 0,
-     p42.hasForm('qpc'));
+  eq('3.6 every form is extractable',
+     M.TEXT_FORMS.map(f => p42.text('2:255:1', { form: f }).length > 0),
+     [true, true, true]);
+  {
+    /* the signs: outside the text, each with its drawing (p272 has every kind) */
+    const p272 = await load(272), withS = p272.words().filter(x => x.signs.length);
+    eq('3.7 no text holds a waqf, sajdah or division sign',
+       p272.words().filter(x => /[\u06D6-\u06DB\u06DE\u06E9]/.test(x.form('text') + x.form('text_standard'))).map(String), []);
+    ok('3.8 p272 has the four kinds', new Set(withS.flatMap(x => x.signs.map(s => s.kind))).size === 4);
+    eq('3.9 every sign has its drawing',
+       withS.filter(x => x.signs.some((_, i) => !x.signPath(i))).map(String), []);
+    ok('3.10 one sajdah line serves both of its words',
+       p272.word('16:49:1').signPath(0) && p272.word('16:49:1').signPath(0) === p272.word('16:49:2').signPath(0));
+    const d = p272.word('16:51:1'), q = p272.word('16:44:2');
+    eq('3.11 withSigns() puts each sign on its side',
+       [M.withSigns(d.form('text'), d.signs), M.withSigns(q.form('text'), q.signs)],
+       ['\u06DE\u00A0' + d.form('text'), q.form('text') + q.signs[0].sign]);
+    eq('3.12 page.text() adds the signs when asked',
+       [p272.text('16:51:1'), p272.text('16:51:1', { signs: true })], [d.form('text'), '\u06DE\u00A0' + d.form('text')]);
+  }
 
   /* ============================================ 4. search */
   eq('4.1 exact search on page 42: الله',
@@ -615,12 +624,12 @@ try {
   mf.remove();
 
   /* ============================================ 14. accessibility */
-  const an = M.annotate(p42, { form: 'rasm_uthmani' });
+  const an = M.annotate(p42);
   eq('14.1 the svg gets an accessible name', !!p42.el.getAttribute('aria-label'), true);
   eq('14.2 every word gets a label and a <title>',
      [an.words, p42.el.querySelectorAll('g.word > title').length], [147, 147]);
   eq('14.3 the label is the word text',
-     p42.word('2:255:1').el.getAttribute('aria-label'), p42.word('2:255:1').text.rasm_uthmani);
+     p42.word('2:255:1').el.getAttribute('aria-label'), p42.word('2:255:1').text.text_standard);
   ok('14.4 ayah fragments say which part they are',
      /part 1 of/.test(p42.el.querySelector('g.ayah-fragment[data-ayah-key="2:255"]').getAttribute('aria-label')));
   an.remove();
@@ -659,7 +668,7 @@ try {
 
   /* ============================================ 16. selection layer */
   show(p42);
-  const sel = M.attachSelection(p42, { form: 'rasm_uthmani', citation: true });
+  const sel = M.attachSelection(p42, { citation: true });
   window.__SEL__ = sel; window.__P42__ = p42;
   eq('16.1 one span per word', sel.count, 147);
   /* spans land on the ink: compare each span's centre to its word's rect */
@@ -701,12 +710,12 @@ try {
   getSelection().removeAllRanges(); getSelection().addRange(range);
   eq('16.5 the selection resolves to the right words',
      sel.words().map(x => x.wordKey), want);
-  eq('16.6 the payload is the rasm_uthmani text of those words',
-     sel.text('rasm_uthmani'), want.map(x => p42.word(x).text.rasm_uthmani).join(' '));
+  eq('16.6 the payload is the standard text of those words',
+     sel.text(), want.map(x => p42.word(x).text.text_standard).join(' '));
   eq('16.7 the same drag can yield a different form',
      sel.text('search'), want.map(x => p42.word(x).text.search).join(' '));
   eq('16.8 citation appends the ayah key',
-     sel.payload('rasm_uthmani'), want.map(x => p42.word(x).text.rasm_uthmani).join(' ') + ' (2:255)');
+     sel.payload(), want.map(x => p42.word(x).text.text_standard).join(' ') + ' (2:255)');
   getSelection().removeAllRanges();
   sel.detach();
   eq('16.9 detach tears the layer down', document.querySelectorAll('.mushaf-hitlayer').length, 0);
@@ -731,7 +740,7 @@ try {
   const cBand = p42.band('2:255', { fill: '#d6a326' });
   const hovers = [];
   const cHover = M.onWordHover(p42, r => hovers.push(r.wordKey));
-  const cSel = M.attachSelection(p42, { form: 'rasm_uthmani', citation: true });
+  const cSel = M.attachSelection(p42, { form: 'text_standard', citation: true });
   const taps = [];
   const cTap = M.onWordClick(p42, r => taps.push(r.wordKey));
 
@@ -764,7 +773,7 @@ try {
   eq('19.10 a selection still resolves with all three running',
      cSel.words().map(x => x.wordKey), ['2:255:1', '2:255:2', '2:255:3']);
   eq('19.11 and still carries the citation',
-     cSel.payload('rasm_uthmani').endsWith('(2:255)'), true);
+     cSel.payload('text_standard').endsWith('(2:255)'), true);
   cSel.clear();
 
   /* detaching ONE capability must not tear the layer out from the others */
@@ -894,7 +903,7 @@ try {
 
   /* word granularity: a mid-word range paints and copies whole words only */
   {
-    const gsel = M.attachSelection(p42, { form: 'rasm_uthmani' });
+    const gsel = M.attachSelection(p42, { form: 'text_standard' });
     const a1 = gsel.spans().find(s => s.dataset.wordKey === '2:255:2');
     const a2 = gsel.spans().find(s => s.dataset.wordKey === '2:255:20');
     const r = document.createRange();
@@ -916,7 +925,7 @@ try {
        words[0].wordKey === '2:255:2' && words[words.length - 1].wordKey === '2:255:20', 
        [words[0]?.wordKey, words[words.length-1]?.wordKey]);
     eq('20.15 the copied text has exactly as many words as are highlighted',
-       gsel.text('rasm_uthmani').split(/[\s\n]+/).length, words.length);
+       gsel.text('text_standard').split(/[\s\n]+/).length, words.length);
     const bandNow = gsel.band;
     const usedLines = [...new Set(words.map(x => x.line))];
     eq('20.16 the painted band is one rect per line of the selection',
@@ -1546,8 +1555,8 @@ try {
          ['letter', true, 'word']);
       eq(`24.3 ${tag} letter count = the sidecar's`, pl.letterCount, side.letters);
       const perWord = pl.words().map(w => w.letters().length);
-      eq(`24.4 ${tag} letters per word = the sidecar's, word by word`,
-         perWord, side.words.map(r => r.letters));
+      eq(`24.4 ${tag} every word has letters, and their sum is the sidecar's`,
+         [perWord.every(k => k > 0), perWord.reduce((a, k) => a + k, 0)], [true, side.letters]);
       eq(`24.5 ${tag} page.letters() is every letter`, pl.letters().length, side.letters);
 
       const all = pl.letters();
@@ -1566,8 +1575,8 @@ try {
         if (l.word.letterAt(Number(p.dataset.at))?.el !== l.el) markMiss.push(l.key + '@' + p.dataset.at);
       }
       eq(`24.10 ${tag} a mark's data-at finds the letter that holds it`, markMiss, []);
-      const qpcMiss = all.filter(l => l.qpc === null).map(String);
-      eq(`24.11 ${tag} every letter's qpc character is readable from the sidecar`, qpcMiss, []);
+      const noChar = all.filter(l => l.character === null).map(String);
+      eq(`24.11 ${tag} every letter's character is in the text of its word`, noChar, []);
       const ordered = all.filter(l => {
         const a = l.marks().map(p => p.dataset.at).filter(v => v != null).map(Number);
         return a.some((v, i) => i && v < a[i - 1]);
@@ -1586,15 +1595,11 @@ try {
       eq(`24.14 ${tag} same words, same order`, pl.words().map(String), pw.words().map(String));
       /* One known difference between the two bundles of this release: where a
          hizb rosette is drawn, the LETTER bundle puts it inside the ayah's first
-         word (its path[data-mark="hizb"] in the word group, and U+06DE plus a
-         space at the front of the word's text), while the WORD bundle keeps it
-         in its own g.division-mark and the text without it. Those words are
-         compared on everything else and listed in 24.15b, not hidden. */
+         word, while the WORD bundle keeps it in its own g.division-mark. The
+         text and the signs are the same in both. */
       const hizbWords = new Set(pl.words().filter(w => w.el.querySelector('path[data-mark="hizb"]')).map(String));
-      const noHizb = s => s == null ? s : s.replace(/^\u06DE[\s\u00A0]*/, '');
-      const forms = (p, w) => ['rasm_uthmani', 'qpc', 'rasm_imlai', 'rasm', 'search']
-        .map(f => hizbWords.has(w.wordKey) ? noHizb(w.form(f)) : w.form(f));
-      eq(`24.15 ${tag} same ayahs, lines, and every word's five text forms`,
+      const forms = (p, w) => [...M.TEXT_FORMS.map(f => w.form(f)), JSON.stringify(w.signs)];
+      eq(`24.15 ${tag} same ayahs, lines, and every word's text forms and signs`,
          [pl.ayahKeys(), pl.lineNumbers(), pl.words().map(w => [w.line, ...forms(pl, w)])],
          [pw.ayahKeys(), pw.lineNumbers(), pw.words().map(w => [w.line, ...forms(pw, w)])]);
       const hizbWordPage = [...pw.el.querySelectorAll('g.division-mark')].length;
@@ -1603,7 +1608,7 @@ try {
          pl.divisionMarks().length === hizbWordPage &&
          pl.divisionMarks().every(d => d.el.closest('g.word')) &&
          pw.divisionMarks().every(d => !d.el.closest('g.word')) &&
-         [...hizbWords].every(k => /^\u06DE/.test(pl.word(k).form('rasm_uthmani')) && !/^\u06DE/.test(pw.word(k).form('rasm_uthmani'))),
+         [...hizbWords].every(k => pl.word(k).signs[0].kind === 'division' && pw.word(k).signPath(0)?.dataset.mark === 'hizb'),
          { words: [...hizbWords], wordPageDivisionMarks: hizbWordPage });
       eq(`24.16 ${tag} same marks through page.marks() (body-that-is-a-mark included)`,
          [pl.marks().length, pl.marks({ family: 'dots' }).length, pl.marks({ name: 'omitted_alif' }).length],
@@ -1754,7 +1759,7 @@ try {
       const ldL = M.createLoader({ root: ROOT, version: 'latest', level: 'letters', words: true, fetch: stub });
       const viaCdn = await ldL(3);
       eq('24.34 createLoader({root, version, level}) loads a letter page with its sidecar',
-         [viaCdn.hasLetters, viaCdn.word('2:6:2')?.letters()[0]?.qpc != null,
+         [viaCdn.hasLetters, viaCdn.word('2:6:2')?.letters()[0]?.character != null,
           seen.includes(ROOT + 'v9.0.0/letters/pages/003.svg'),
           seen.includes(ROOT + 'v9.0.0/letters/index/by-page/003.json')],
          [true, true, true, true]);
@@ -1766,7 +1771,7 @@ try {
 
   /* left up on purpose for the interactive drag / resize probes */
   show(p42);
-  const live = M.attachSelection(p42, { form: 'rasm_uthmani', citation: true });
+  const live = M.attachSelection(p42, { form: 'text_standard', citation: true });
   window.__SEL__ = live; window.__P42__ = p42;
   window.__HOVER__ = [];
   window.__HOVERBIND__ = M.onWordHover(p42, r => window.__HOVER__.push(r.wordKey));

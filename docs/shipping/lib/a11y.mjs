@@ -10,12 +10,12 @@
  */
 
 /**
- * @param form   which text form is announced
+ * @param form   which text form is announced; by default `page.plainForm`
  * @param level  'word' | 'ayah' | 'both'
  * @param label  the <svg>'s own accessible name
  */
 export function annotate(page, {
-  form = 'rasm_uthmani', level = 'both', label = null, lang = 'ar', deferToTextLayer = false
+  form = page.plainForm, level = 'both', label = null, lang = 'ar', deferToTextLayer = false
 } = {}) {
   const svg = page.el;
   const undo = [];

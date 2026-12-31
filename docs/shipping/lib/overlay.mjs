@@ -25,7 +25,7 @@
  * page.hitTest(), which is pure geometry and touches no DOM.
  */
 
-import { datasetKey, letterResult } from './core.mjs';
+import { letterResult } from './core.mjs';
 
 const CSS_ID = 'mushaf-overlay-css';
 const OVERLAY_CSS = `
@@ -61,7 +61,7 @@ function ensureCss(doc) {
  * @param form   which text form the spans carry (what a drag copies)
  * @param pad    extra px around each word's box, for fat fingers
  */
-export function acquireHitLayer(page, { mount = null, form = 'rasm_uthmani', pad = 0 } = {}) {
+export function acquireHitLayer(page, { mount = null, form = page.plainForm, pad = 0 } = {}) {
   const svg = page.el;
   let rec = LAYERS.get(svg);
 
@@ -182,7 +182,7 @@ export function acquireHitLayer(page, { mount = null, form = 'rasm_uthmani', pad
 
         for (const w of ws) {
           const s = doc.createElement('span');
-          s.textContent = (w.g.dataset[datasetKey(rec.form)] || w.g.dataset.rasmUthmani || '') + ' ';
+          s.textContent = (page.word(w.wordKey)?.form(rec.form) || w.g.dataset.text || '') + ' ';
           s.dataset.wordKey = w.wordKey;
           s.dataset.line = w.line;
           s.dataset.ayahKey = w.ayahKey;
