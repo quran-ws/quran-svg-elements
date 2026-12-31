@@ -51,7 +51,9 @@ The code that built these pages is on the
 as that build, 2.0.1; the releases between them changed names, texts and indexes.
 
 `tools/` on `main` is the older word pipeline, which built 1.x. A rebuild also needs inputs that are
-not in the repository; the top of `tools/build_release.sh` lists them.
+not on the `release-pipeline` branch. The header and the input checks of `tools/build_release.sh`
+name the main ones. The word source is in quran-text, the DigitalKhatt databases are on `main` in
+`.cache/digitalkhatt/`, and some inputs, such as the tables made from a font, are not public.
 
 ## From a printed copy
 
