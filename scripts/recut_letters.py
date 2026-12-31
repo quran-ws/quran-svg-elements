@@ -47,18 +47,24 @@ def digest(outlines):
     return hashlib.sha256(" ".join(outlines).encode()).hexdigest()[:16]
 
 
-COMMAND = re.compile(r"([A-Za-z])([^A-Za-z]*)")
+COMMAND = re.compile(r"([A-DF-Za-df-z])([^A-DF-Za-df-z]*)")    # e is part of a number: 1e-5
 NUMBER = re.compile(r"[-+]?(?:\d*\.\d+|\d+)(?:e[-+]?\d+)?")
 SIZE = {"M": 2, "L": 2, "H": 1, "V": 1, "C": 6, "S": 4, "Q": 4}
 CLOSED, LONG, THIN = 0.05, 0.4, 0.05    # in units of the path; one is about 0.11 of a page unit
 
 
 def steps(d):
-    """The subpaths of an outline: [[points of each command, from its start to its end]]"""
+    """The subpaths of an outline, each closed: [[points of each command, from its start to its end]]"""
     subpaths, now, start, last = [], 0j, 0j, None
+
+    def close():
+        if subpaths and subpaths[-1] and now != start:
+            subpaths[-1].append([now, start])
+
     for letter, rest in COMMAND.findall(d):
         kind, numbers = letter.upper(), [float(n) for n in NUMBER.findall(rest)]
         if kind == "Z":
+            close()
             now, last = start, None
             continue
         size = SIZE[kind]
@@ -75,25 +81,28 @@ def steps(d):
             if kind == "S":
                 points.insert(0, 2 * now - last if last is not None else now)
             if kind == "M" and k == 0:
+                close()
                 start = points[0]
                 subpaths.append([])
             else:
                 subpaths[-1].append([now, *points])
             last = points[-2] if kind in "CS" else None
             now = points[-1]
+    close()
     return subpaths
 
 
 def spurs(d, most=8):
     """The spurs of an outline: [(root, tip)]. A spur is a run of commands, at most `most`, that ends where
-    it started, goes away from there, and encloses next to nothing."""
+    it started, goes away from there, and encloses next to nothing. It can lie across the start point of the
+    outline. A narrow tip of the print can look the same: look at the outline before you change the list."""
     found = []
     for subpath in steps(d):
-        i = 0
-        while i < len(subpath):
+        n, i = len(subpath), 0
+        while i < n:
             root, points = subpath[i][0], [subpath[i][0]]
-            for j in range(i, min(len(subpath), i + most)):
-                points += subpath[j][1:]
+            for j in range(i, i + min(n, most)):
+                points += subpath[j % n][1:]
                 if abs(points[-1] - root) > CLOSED:
                     continue
                 around = points + [root]
