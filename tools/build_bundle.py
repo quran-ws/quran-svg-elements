@@ -511,9 +511,9 @@ def build_schemas(out, letters=False):
                         "pipeline_commit": {"type": ["string", "null"]},
                         "pipeline_dirty": {"type": ["boolean", "null"]},
                         "inputs": {"type": "object", "description": (
-                            "sha256 of every input the build read from the data root: the "
-                            "604 per-line artwork pages, the quran.com page cache and each "
-                            "data file, null where absent. The inputs are not shipped; "
+                            "sha256 of the inputs in the data root: the artwork pages with "
+                            "their lines and ayah polygons, the page caches of the words, and "
+                            "the data files; null where absent. The inputs are not shipped; "
                             "these make a rebuild checkable against them")},
                         "counts": {"type": "object"},
                         "compression": {"type": "object"}}),
@@ -833,16 +833,25 @@ def human(n):
         n /= 1024.0
 
 
-# Every input the build reads from the data root, by path relative to it (#9). The bundle
+# The inputs the build reads from the data root, by path relative to it (#9). The bundle
 # cannot ship these -- the per-line artwork is regenerated in place by
 # add_line_structure.py and never committed, three of the files are derived from a font
 # that is not redistributed, and the page cache is quran.com's -- but it can name them.
 # With these digests a rebuild is CHECKABLE: regenerate or obtain an input, hash it,
 # compare. A missing file is recorded as null, never skipped, so the record says so.
+# The list was checked by tracing the files that assign_words.py opens (pages 3, 121 and
+# 526). Not here: .cache/qt_fuses.json, which the build writes itself from these inputs.
 INPUT_FILES = (".cache/wbw/quran-text-hafs.json", ".cache/wbw/quran-text-font-glyphs-hafs.json",
                ".cache/glyph_map.json", ".cache/glyph_widths.json",
                ".cache/qpc_mark_labels.json", ".cache/review/overrides.json",
-               ".cache/marks/labels.json", ".cache/dk_lines.json",
+               ".cache/review/kinds.json", ".cache/review/marks.json",
+               ".cache/marks/labels.json", ".cache/marks/rare_places.json",
+               ".cache/marks/waqf_places.json", ".cache/marks/waqf_types.json",
+               ".cache/v4_lines.json", ".cache/dk_lines.json",
+               ".cache/letter-widths.json", ".cache/qcf_widths.json",
+               ".cache/qcf_drift_pages.json", ".cache/mdb_runs.json",
+               ".cache/meta/chapters.json", ".cache/meta/rub_starts.json",
+               "docs/defects/proposals.json",
                ".cache/digitalkhatt/digital-khatt-v2.db",
                ".cache/digitalkhatt/digital-khatt-15-lines.db")
 
@@ -855,13 +864,20 @@ def _input_digests(root):
             with open(os.path.join(root, rel), "rb") as fh:
                 h.update(hashlib.sha256(fh.read()).digest())
         return h.hexdigest()
-    art = ["mushafs/hafs/kfqc/svg/%03d.svg" % p for p in range(1, 605)]
-    words = [".cache/words/page-%03d.json" % p for p in range(1, 605)]
+    pages = lambda path: [path % p for p in range(1, 605)]
+    art = pages("mushafs/hafs/kfqc/svg/%03d.svg")
+    lines = pages("mushafs/hafs/kfqc/lines/%03d.json")      # add_line_structure.py's, in no commit
+    polygons = pages("mushafs/hafs/kfqc/json/%03d.json")
+    words = pages(".cache/words/page-%03d.json")
+    qpc = pages(".cache/words-qpc/page-%03d.json")
     have = lambda ps: all(os.path.exists(os.path.join(root, q)) for q in ps)
     return {
         "method": "sha256; a set is the sha256 over each member's path and sha256, in order",
         "artwork_pages": chain(art) if have(art) else None,
+        "artwork_lines": chain(lines) if have(lines) else None,
+        "artwork_ayah_polygons": chain(polygons) if have(polygons) else None,
         "quran_com_page_cache": chain(words) if have(words) else None,
+        "kfgqpc_text_page_cache": chain(qpc) if have(qpc) else None,
         "files": {rel: (sha256_file(os.path.join(root, rel))
                         if os.path.exists(os.path.join(root, rel)) else None)
                   for rel in INPUT_FILES},

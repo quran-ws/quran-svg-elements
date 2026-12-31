@@ -328,6 +328,12 @@ def check_indexes(bundle):
 
 
 def check_compressed(bundle, sample):
+    made = load(bundle, "VERSION.json").get("compression", {})
+    if not any(made.get(k) for k in ("brotli", "gzip")) and not any(
+            f.endswith((".br", ".gz")) for f in os.listdir(os.path.join(bundle, "pages"))):
+        # not applicable, as for the letter layer: a trial build with --no-gzip --no-brotli
+        print("n/a  %-52s %s" % ("pre-compressed pages round-trip", "built without compression (VERSION.json)"))
+        return
     bad = []
     n = 0
     for p in sample:
