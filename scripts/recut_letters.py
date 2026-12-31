@@ -7,6 +7,10 @@ letter became one, the second path goes. The words, their text, the marks and ev
 stay byte for byte, and the ink of each word is the same: the ink is divided differently.
 
 The outlines in the list were cut by Quran.ws on the pages of 5.0.0. Used by restamp_bundle.py.
+
+Where two pieces were joined, a part of the old cut can stay in the outline as a spur: the outline
+goes out along a line and comes back on it. A filled letter does not show it. read() stops at a
+list that has one (5.0.1 had 13).
 """
 import gzip, hashlib, re
 
@@ -43,14 +47,79 @@ def digest(outlines):
     return hashlib.sha256(" ".join(outlines).encode()).hexdigest()[:16]
 
 
+COMMAND = re.compile(r"([A-Za-z])([^A-Za-z]*)")
+NUMBER = re.compile(r"[-+]?(?:\d*\.\d+|\d+)(?:e[-+]?\d+)?")
+SIZE = {"M": 2, "L": 2, "H": 1, "V": 1, "C": 6, "S": 4, "Q": 4}
+CLOSED, LONG, THIN = 0.05, 0.4, 0.05    # in units of the path; one is about 0.11 of a page unit
+
+
+def steps(d):
+    """The subpaths of an outline: [[points of each command, from its start to its end]]"""
+    subpaths, now, start, last = [], 0j, 0j, None
+    for letter, rest in COMMAND.findall(d):
+        kind, numbers = letter.upper(), [float(n) for n in NUMBER.findall(rest)]
+        if kind == "Z":
+            now, last = start, None
+            continue
+        size = SIZE[kind]
+        if not numbers or len(numbers) % size:
+            raise ValueError(f"{letter} has {len(numbers)} numbers")
+        for k in range(0, len(numbers), size):
+            v, o = numbers[k:k + size], now if letter.islower() else 0j
+            if kind == "H":
+                points = [complex(o.real + v[0], now.imag)]
+            elif kind == "V":
+                points = [complex(now.real, o.imag + v[0])]
+            else:
+                points = [o + complex(x, y) for x, y in zip(v[::2], v[1::2])]
+            if kind == "S":
+                points.insert(0, 2 * now - last if last is not None else now)
+            if kind == "M" and k == 0:
+                start = points[0]
+                subpaths.append([])
+            else:
+                subpaths[-1].append([now, *points])
+            last = points[-2] if kind in "CS" else None
+            now = points[-1]
+    return subpaths
+
+
+def spurs(d, most=8):
+    """The spurs of an outline: [(root, tip)]. A spur is a run of commands, at most `most`, that ends where
+    it started, goes away from there, and encloses next to nothing."""
+    found = []
+    for subpath in steps(d):
+        i = 0
+        while i < len(subpath):
+            root, points = subpath[i][0], [subpath[i][0]]
+            for j in range(i, min(len(subpath), i + most)):
+                points += subpath[j][1:]
+                if abs(points[-1] - root) > CLOSED:
+                    continue
+                around = points + [root]
+                length = sum(abs(b - a) for a, b in zip(around, around[1:]))
+                area = abs(sum((a.conjugate() * b).imag for a, b in zip(around, around[1:]))) / 2
+                tip = max(points, key=lambda p: abs(p - root))
+                if abs(tip - root) > LONG and area < THIN * length:
+                    found.append((root, tip))
+                    i = j
+                    break
+            i += 1
+    return found
+
+
 def read(path):
-    """page number -> [(word_key, letter index, digest before, outlines after)]"""
+    """page number -> [(word_key, letter index, digest before, outlines after)]. A spur stops the run."""
     todo = {}
     with gzip.open(path, "rt", encoding="utf-8") as f:
         next(f)
         for line in f:
             page, key, index, before, after = line.rstrip("\n").split("\t")
             todo.setdefault(int(page), []).append((key, int(index), before, after.split("|")))
+    bad = [f"letter {index} of {key}" for changes in todo.values() for key, index, _, after in changes
+           if any(spurs(d) for d in after)]
+    if bad:
+        raise SystemExit(f"{path}: {len(bad)} outlines go out and come back on one line: {', '.join(bad)}")
     return todo
 
 

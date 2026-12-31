@@ -32,6 +32,9 @@ jobs:
         # Made-up words only. The archives are checked by scripts/verify_split.py.
         run: python3 scripts/test_split_signs.py
 
+      - name: The step that moves the cuts between letters
+        run: python3 scripts/test_recut_letters.py
+
       - name: Every Python file still parses
         run: |
           python3 - <<'PY'
