@@ -72,6 +72,7 @@ and `level` to `words` or `letters`.
 - [Getting the files](docs/GETTING-THE-FILES.md): CDN and releases
 - [Format](docs/shipping/FORMAT.md)
 - [Where each mushaf came from and how it was made](docs/PROVENANCE.md)
+- [Which code builds the pages](docs/PROVENANCE.md#the-build-code): the `release-pipeline` branch, not `tools/` on `main`
 - [What changed in 5.0.0, and how to move to it](docs/shipping/RELEASE-v5.0.0.md)
 - [Old and new names and paths](docs/shipping/RELEASE-v4.0.0.md)
 

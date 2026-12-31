@@ -21,7 +21,7 @@ shapes of the letters are the Complex's own.
 The page artwork comes from [quran-svg](https://github.com/quran-ws/quran-svg), which converts
 those files to SVG; its
 [provenance](https://github.com/quran-ws/quran-svg/blob/main/docs/PROVENANCE.md) says how. Then,
-with the tools in this repository:
+with [the build code](#the-build-code) in this repository:
 
 1. the ink of each page was divided into lines, ayahs, words and marks, and each mark was named;
 2. the words, their numbering and their text were taken from a
@@ -41,6 +41,17 @@ Facts of the build of these pages:
 
 Every letter page was proven against the word page of the same build: the words, the ink
 outside the words, the uncut paths verbatim, and the cut pieces within 1/8 unit of their source.
+
+### The build code
+
+The code that built these pages is on the
+[`release-pipeline`](https://github.com/quran-ws/quran-svg-elements/tree/release-pipeline) branch:
+`tools/build_release.sh`. The `pipeline_commit` that `VERSION.json` names is not public; commit
+`9679cea` of that branch has the same build code. The pages of 5.0.0 have the same drawings
+as that build, 2.0.1; the releases between them changed names, texts and indexes.
+
+`tools/` on `main` is the older word pipeline, which built 1.x. A rebuild also needs inputs that are
+not in the repository; the top of `tools/build_release.sh` lists them.
 
 ## From a printed copy
 
