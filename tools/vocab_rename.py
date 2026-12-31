@@ -121,6 +121,13 @@ JSON_KEYS = {
 JSON_KEEP = ("ayahs", "ayah_count", "first_ayah", "last_ayah", "w", "letters",
              "letters_unsplit", "ayat")
 
+# data-mushaf values. The emitter names the mushaf after the artwork's directory (hafs/kfqc);
+# every other part of the bundle -- VERSION.json, the indexes, the taxonomy, the directory
+# and archive names -- says hafs-kfgqpc, so a page's own attribute joined against them
+# matched nothing (#12). The cache paths keep the directory's spelling; only the shipped
+# value is renamed.
+MUSHAF = {"hafs-kfqc": "hafs-kfgqpc"}
+
 _SURAH_TSV = os.path.join(HERE, "data", "surah_names.tsv")
 _SURAH = {}
 
@@ -155,6 +162,7 @@ _CLASS = _value_re("class", CLASSES)
 _KIND = _value_re("data-kind", KINDS)
 _MARK = _value_re("data-mark", MARKS)
 _FAM = _value_re("data-mark-family", FAMILIES)
+_MUSH = _value_re("data-mushaf", MUSHAF)
 _ORN = re.compile(r'(<g class="ayah-mark"[^>]*>)<g transform=')
 # Both header groups carry the surah's card. v1.1.2 writes the display name on both; renaming
 # only the surah-name group left 98 surahs with two different Latin names on one page (found
@@ -171,6 +179,7 @@ def rename_svg(svg):
     s = _KIND.sub(lambda m: ' data-kind="%s"' % KINDS[m.group(1)], s)
     s = _MARK.sub(lambda m: ' data-mark="%s"' % MARKS[m.group(1)], s)
     s = _FAM.sub(lambda m: ' data-mark-family="%s"' % FAMILIES[m.group(1)], s)
+    s = _MUSH.sub(lambda m: ' data-mushaf="%s"' % MUSHAF[m.group(1)], s)
     # v1.1.2's artwork names the ornament's own group; ours is the same group, unnamed
     s = _ORN.sub(r'\1<g class="ayah-mark-ornament" transform=', s)
     disp = surah_display()

@@ -510,6 +510,11 @@ def build_schemas(out, letters=False):
                         "artwork_note": {"type": "string"},
                         "pipeline_commit": {"type": ["string", "null"]},
                         "pipeline_dirty": {"type": ["boolean", "null"]},
+                        "inputs": {"type": "object", "description": (
+                            "sha256 of the inputs in the data root: the artwork pages with "
+                            "their lines and ayah polygons, the page caches of the words, and "
+                            "the data files; null where absent. The inputs are not shipped; "
+                            "these make a rebuild checkable against them")},
                         "counts": {"type": "object"},
                         "compression": {"type": "object"}}),
     }
@@ -828,6 +833,57 @@ def human(n):
         n /= 1024.0
 
 
+# The inputs the build reads from the data root, by path relative to it (#9). The bundle
+# cannot ship these -- the per-line artwork is regenerated in place by
+# add_line_structure.py and never committed, three of the files are derived from a font
+# that is not redistributed, and the page cache is quran.com's -- but it can name them.
+# With these digests a rebuild is CHECKABLE: regenerate or obtain an input, hash it,
+# compare. A missing file is recorded as null, never skipped, so the record says so.
+# The list was checked by tracing the files that assign_words.py opens (pages 3, 121 and
+# 526). Not here: .cache/qt_fuses.json, which the build writes itself from these inputs.
+INPUT_FILES = (".cache/wbw/quran-text-hafs.json", ".cache/wbw/quran-text-font-glyphs-hafs.json",
+               ".cache/glyph_map.json", ".cache/glyph_widths.json",
+               ".cache/qpc_mark_labels.json", ".cache/review/overrides.json",
+               ".cache/review/kinds.json", ".cache/review/marks.json",
+               ".cache/marks/labels.json", ".cache/marks/rare_places.json",
+               ".cache/marks/waqf_places.json", ".cache/marks/waqf_types.json",
+               ".cache/v4_lines.json", ".cache/dk_lines.json",
+               ".cache/letter-widths.json", ".cache/qcf_widths.json",
+               ".cache/qcf_drift_pages.json", ".cache/mdb_runs.json",
+               ".cache/meta/chapters.json", ".cache/meta/rub_starts.json",
+               "docs/defects/proposals.json",
+               ".cache/digitalkhatt/digital-khatt-v2.db",
+               ".cache/digitalkhatt/digital-khatt-15-lines.db")
+
+
+def _input_digests(root):
+    def chain(paths):
+        h = hashlib.sha256()
+        for rel in paths:
+            h.update((rel + "\n").encode())
+            with open(os.path.join(root, rel), "rb") as fh:
+                h.update(hashlib.sha256(fh.read()).digest())
+        return h.hexdigest()
+    pages = lambda path: [path % p for p in range(1, 605)]
+    art = pages("mushafs/hafs/kfqc/svg/%03d.svg")
+    lines = pages("mushafs/hafs/kfqc/lines/%03d.json")      # add_line_structure.py's, in no commit
+    polygons = pages("mushafs/hafs/kfqc/json/%03d.json")
+    words = pages(".cache/words/page-%03d.json")
+    qpc = pages(".cache/words-qpc/page-%03d.json")
+    have = lambda ps: all(os.path.exists(os.path.join(root, q)) for q in ps)
+    return {
+        "method": "sha256; a set is the sha256 over each member's path and sha256, in order",
+        "artwork_pages": chain(art) if have(art) else None,
+        "artwork_lines": chain(lines) if have(lines) else None,
+        "artwork_ayah_polygons": chain(polygons) if have(polygons) else None,
+        "quran_com_page_cache": chain(words) if have(words) else None,
+        "kfgqpc_text_page_cache": chain(qpc) if have(qpc) else None,
+        "files": {rel: (sha256_file(os.path.join(root, rel))
+                        if os.path.exists(os.path.join(root, rel)) else None)
+                  for rel in INPUT_FILES},
+    }
+
+
 def _letters_input_digest(letters_dir):
     """sha256 over the 604 letter pages as read (in page order): names the letter build the
     bundle was made from without a path or a clock in any shipped file."""
@@ -1083,6 +1139,7 @@ def build(out_root, *, profile="production", jobs=32, gzip_pages=True,
                         "in-place per-line rewrite, so it is dirty by design",
         "pipeline_commit": pipe_commit,
         "pipeline_dirty": pipe_dirty,
+        "inputs": _input_digests(ROOT),
         "counts": {
             "pages": counts["pages"],
             "surahs": counts["surahs"],
@@ -1110,8 +1167,15 @@ def build(out_root, *, profile="production", jobs=32, gzip_pages=True,
     def sz(rel):
         return human(os.path.getsize(os.path.join(bundle, rel)))
 
-    nfiles = 2 + sum(1 for _dp, _dn, fn in os.walk(bundle) for f in fn
-                     if not f.endswith((".br", ".gz")))   # +README/+CHECKSUMS
+    # The README states how many files the archive saves fetching, before the
+    # last files are written. Count those by name, not with a constant: the
+    # constant was 2 (README, CHECKSUMS) and stayed 2 when write_licence() moved
+    # after this point and began writing LICENSE and NOTICE.md, so the README
+    # said 1,223 for an archive of 1,225 (#14). The archive step checks it.
+    _later = {"README.md", "CHECKSUMS.txt", "LICENSE", "NOTICE.md"}
+    nfiles = sum(1 for _dp, _dn, fn in os.walk(bundle) for f in fn
+                 if not f.endswith((".br", ".gz")) and not (_dp == bundle and f in _later))
+    nfiles += len(_later)
     archive_section = "" if not archive else ARCHIVE_SECTION.format(
         bundle=BUNDLE_NAME, archive=ARCHIVE_LETTERS if letters else ARCHIVE_WORDS,
         file_count="{:,}".format(nfiles))
@@ -1178,6 +1242,9 @@ def build(out_root, *, profile="production", jobs=32, gzip_pages=True,
                     continue
                 members.append(full)
         members.sort()
+        if len(members) != nfiles:
+            raise SystemExit("build_bundle: the README says the archive holds %d files; "
+                             "it holds %d" % (nfiles, len(members)))
         buf = io.BytesIO()
         with tarfile.open(fileobj=buf, mode="w") as tf:
             for full in members:

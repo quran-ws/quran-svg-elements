@@ -78,7 +78,7 @@ N=$(ls .cache/words-svg/hafs-kfqc | grep -c '\.svg$' || true)
 rm -rf "$OUT/words"; mkdir -p "$OUT/words"
 python3 tools/build_bundle.py --out "$OUT/words" --vocab public --jobs "$JOBS" $EXTRA > "$OUT/words.bundle.log" 2>&1
 W="$OUT/words/quran-svg-elements-hafs-kfgqpc"
-python3 tools/verify_bundle.py "$W" --full --jobs "$JOBS" > "$OUT/words.verify.log" 2>&1
+python3 tools/verify_bundle.py "$W" --full --strict --jobs "$JOBS" > "$OUT/words.verify.log" 2>&1
 python3 tools/audit_export.py 1 604 --pages "$W/pages" > "$OUT/words.export.log" 2>&1
 # Each surah opening's two header groups hold only their own line's ink. v2.0.0 shipped without this gate
 # and handed the basmalah 8 contours of the surah name on p77, p282 and p428 (quran-engine#219).
@@ -95,7 +95,7 @@ rm -rf "$OUT/letters"; mkdir -p "$OUT/letters"
 python3 tools/build_bundle.py --out "$OUT/letters" --vocab public --jobs "$JOBS" --letters "$OUT/letters-dev/hafs-kfqc" \
     --letters-label dk-analyzer-056191f $EXTRA > "$OUT/letters.bundle.log" 2>&1
 L="$OUT/letters/quran-svg-elements-hafs-kfgqpc"
-python3 tools/verify_bundle.py "$L" --full --words-ref .cache/bundle-pages/hafs-kfqc-production --jobs "$JOBS" \
+python3 tools/verify_bundle.py "$L" --full --strict --words-ref .cache/bundle-pages/hafs-kfqc-production --jobs "$JOBS" \
     > "$OUT/letters.verify.log" 2>&1
 python3 tools/audit_export.py 1 604 --pages "$L/pages" > "$OUT/letters.export.log" 2>&1
 python3 tools/audit_headerbands.py 1 604 --dir "$L/pages" > "$OUT/letters.headerbands.log" 2>&1 \
