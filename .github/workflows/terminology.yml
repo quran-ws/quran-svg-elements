@@ -28,6 +28,10 @@ jobs:
         # not a gate. tools/terminology/README.md says how to refresh it.
         run: python3 tools/terminology/scripts/audit_terminology.py --strict
 
+      - name: The text of a word stays separate from its signs
+        # Made-up words only. The archives are checked by scripts/verify_split.py.
+        run: python3 scripts/test_split_signs.py
+
       - name: Every Python file still parses
         run: |
           python3 - <<'PY'

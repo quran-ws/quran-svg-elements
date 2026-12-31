@@ -29,6 +29,9 @@ and `signs` when it has any.
 
 `index/words.json` has `word_key`, `page`, `line`, `text` and `search`. Read its `fields`.
 
+`schema_version` is 3.0.0 in `index/by-page/NNN.json` and 2.0.0 in `index/words.json`. The other
+files keep theirs.
+
 ## The pages
 
 | in v4 | in v5 |

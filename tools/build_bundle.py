@@ -9,6 +9,14 @@ wordbox_poc.py) — there is exactly one way to produce each shipped file.
     python3 tools/build_bundle.py --out /tmp/b        # elsewhere
     python3 tools/build_bundle.py --no-archive --no-gzip
 
+THIS IS NOT YET THE PUBLISHED FORMAT. The bundle written here has the word fields
+of 4.0.0 and before: the signs are inside `rasm_uthmani` and `qpc`, and the pages
+carry `data-rasm-uthmani`. Since 5.0.0 a published word has `text`,
+`text_standard`, `search` and `signs`. scripts/split_signs.py makes that change on
+the finished words and letters archives (scripts/restamp_bundle.py --text runs it),
+because only a letters page says which drawing is which sign. The FORMAT.md copied
+into the bundle describes the published format, so do not publish this output.
+
 DETERMINISM. Running this twice over the same inputs gives byte-identical
 output, and `tools/verify_bundle.py --compare A B` proves it. The rules:
 
@@ -1031,6 +1039,8 @@ def build(out_root, *, profile="production", jobs=32, gzip_pages=True,
     say("\nbundle: %s" % bundle)
     if arc:
         say("archive: %s (%s)" % (arc, human(os.path.getsize(arc))))
+    say("not for publishing: the signs are still inside the text of the words "
+        "(scripts/split_signs.py separates them)")
     return bundle
 
 

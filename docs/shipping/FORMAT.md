@@ -24,6 +24,8 @@ than describing an ideal that does not exist.
 > `data-rasm-uthmani` and the fields `ayah_key`, `w`, `letters`, `rasm`,
 > `rasm_uthmani`, `rasm_imlai` and `qpc` of a word are gone (§6.1).
 > **A program that shows the text with a font must add the signs itself.**
+> The `schema_version` of `index/by-page/NNN.json` is 3.0.0 and that of `index/words.json` is
+> 2.0.0. The other files keep theirs.
 >
 > **Release 4.0.0** names the mushafs `hafs-kfgqpc-1441` and `hafs-kfgqpc-1405`, as
 > quran-text does, and adds `mushaf.json`, which says which mushaf a bundle holds
@@ -222,7 +224,7 @@ const doc = new DOMParser()
 [...doc.querySelectorAll('g.word')]
   .filter(w => w.dataset.wordKey.startsWith('2:6:'))
   .map(w => w.dataset.text).join(' ');
-// => "إِنَّ ٱلَّذِينَ كَفَرُوا۟ سَوَآءٌ عَلَيْهِمْ …"
+// => "إِنَّ ٱلَّذِينَ كَفَرُواْ سَوَآءٌ عَلَيۡهِمۡ …"
 
 // highlight the whole ayah (NOTE: several fragments — one per printed line)
 doc.querySelectorAll('g.ayah-fragment[data-ayah-key="2:6"]').forEach(g => g.classList.add('hl'));
