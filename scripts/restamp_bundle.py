@@ -16,6 +16,8 @@ Reads the archive of a bundle and writes quran-svg-elements-<mushaf>-<level>.tar
   otherwise the one of the bundle: it describes the bundle, and the one of this repository does not;
 - the words listed in tools/bundles/<mushaf>.corrections.tsv, if there is one, have the text it
   asks for;
+- in a letter bundle, the cuts listed in tools/bundles/<mushaf>.recut.tsv.gz, if there is one, are
+  moved (scripts/recut_letters.py);
 - with --text, the text of each word is separated from its signs (scripts/split_signs.py). This is
   the step from the format of 4.0.0 to that of 5.0.0;
 - CHECKSUMS.txt is written again.
@@ -23,13 +25,14 @@ Reads the archive of a bundle and writes quran-svg-elements-<mushaf>-<level>.tar
 An archive of 5.0.0 or later has its signs separated and its words corrected already: run it without
 --text. Each correction is then compared with the archive, and a difference stops the run.
 
-It stops if a page or an index differs in anything but the name, the version
-and those corrections. The same input
+It stops if a page or an index differs in anything but the name, the version,
+those corrections and those cuts. The same input
 gives the same bytes.
 """
 import argparse, gzip, hashlib, io, json, re, sys, tarfile
 from pathlib import Path
 
+import recut_letters
 import split_signs
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -231,6 +234,9 @@ def main():
         else:
             letters = dict(new)
         split(new, letters, args.text)
+    cuts = BUNDLES / f"{args.mushaf}.recut.tsv.gz"
+    moved, moved_pages = (recut_letters.recut(new, cuts)
+                          if level == "letters" and cuts.exists() else (0, 0))
     for path, source in FROM_REPO.items():
         new[path] = (ROOT / source).read_bytes()
     put(new, "LICENSE", "  CHECKSUMS.txt  CC BY 4.0\n", "  ABOUT.txt      CC BY 4.0\n")
@@ -262,7 +268,8 @@ def main():
     digest = hashlib.sha256(target.read_bytes()).hexdigest()
     Path(f"{target}.sha256").write_text(f"{digest}  {target.name}\n")
     print(f"{target.name}: {len(new)} files, {target.stat().st_size / 1e6:.0f} MB, "
-          f"{changed} words corrected, {'signs separated' if args.text else 'nothing else changed'}")
+          f"{changed} words corrected, {moved} letters recut on {moved_pages} pages"
+          f"{', signs separated' if args.text else ''}")
 
 
 if __name__ == "__main__":

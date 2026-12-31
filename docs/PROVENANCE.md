@@ -77,7 +77,8 @@ Complex published for the 1441H edition, so Quran.ws traced it:
 6. every page was brought to the same ink, the weight of the print;
 7. the letter level starts from the cuts of `medinamushafanalyzer` (commit `056191f`).
    Quran.ws carried them onto these outlines, moved many of them to fit this print, and
-   corrected cases by eye.
+   corrected cases by eye. In 5.0.1 it moved the cut before 2,209 haa written in the open
+   form, so that the haa has its whole stroke ([5.0.1](shipping/RELEASE-v5.0.1.md)).
 
 The outlines are not the Complex's files, and the Complex did not make or review them.
 

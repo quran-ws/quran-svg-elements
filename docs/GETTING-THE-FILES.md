@@ -2,11 +2,11 @@
 
 ```sh
 # one page and its words, from the CDN
-curl --compressed -O https://cdn.quran.ws/svg/elements/v5.0.0/hafs-kfgqpc-1441/words/pages/001.svg
-curl --compressed -O https://cdn.quran.ws/svg/elements/v5.0.0/hafs-kfgqpc-1441/words/index/by-page/001.json
+curl --compressed -O https://cdn.quran.ws/svg/elements/v5.0.1/hafs-kfgqpc-1441/words/pages/001.svg
+curl --compressed -O https://cdn.quran.ws/svg/elements/v5.0.1/hafs-kfgqpc-1441/words/index/by-page/001.json
 
 # one whole mushaf at one level, from the release
-gh release download v5.0.0 -R quran-ws/quran-svg-elements -p 'quran-svg-elements-hafs-kfgqpc-1441-words.tar.gz*'
+gh release download v5.0.1 -R quran-ws/quran-svg-elements -p 'quran-svg-elements-hafs-kfgqpc-1441-words.tar.gz*'
 sha256sum -c quran-svg-elements-hafs-kfgqpc-1441-words.tar.gz.sha256
 tar xzf quran-svg-elements-hafs-kfgqpc-1441-words.tar.gz
 ```
@@ -23,10 +23,10 @@ tar xzf quran-svg-elements-hafs-kfgqpc-1441-words.tar.gz
 Releases are mirrored to `cdn.quran.ws` under versioned URLs:
 
 ```
-https://cdn.quran.ws/svg/elements/v5.0.0/manifest.json
-https://cdn.quran.ws/svg/elements/v5.0.0/<mushaf>/<level>/manifest.json
-https://cdn.quran.ws/svg/elements/v5.0.0/<mushaf>/<level>/pages/001.svg
-https://cdn.quran.ws/svg/elements/v5.0.0/<mushaf>/<level>/index/by-page/001.json
+https://cdn.quran.ws/svg/elements/v5.0.1/manifest.json
+https://cdn.quran.ws/svg/elements/v5.0.1/<mushaf>/<level>/manifest.json
+https://cdn.quran.ws/svg/elements/v5.0.1/<mushaf>/<level>/pages/001.svg
+https://cdn.quran.ws/svg/elements/v5.0.1/<mushaf>/<level>/index/by-page/001.json
 ```
 
 The version's `manifest.json` names the mushafs under `editions`. Each level's
