@@ -9,13 +9,14 @@ wordbox_poc.py) — there is exactly one way to produce each shipped file.
     python3 tools/build_bundle.py --out /tmp/b        # elsewhere
     python3 tools/build_bundle.py --no-archive --no-gzip
 
-THIS IS NOT YET THE PUBLISHED FORMAT. The bundle written here has the word fields
-of 4.0.0 and before: the signs are inside `rasm_uthmani` and `qpc`, and the pages
+THIS IS NOT THE PUBLISHED FORMAT. The word fields written here are like those of
+4.0.0, without `w`: the signs are inside `rasm_uthmani` and `qpc`, and the pages
 carry `data-rasm-uthmani`. Since 5.0.0 a published word has `text`,
-`text_standard`, `search` and `signs`. scripts/split_signs.py makes that change on
-the finished words and letters archives (scripts/restamp_bundle.py --text runs it),
-because only a letters page says which drawing is which sign. The FORMAT.md copied
-into the bundle describes the published format, so do not publish this output.
+`text_standard`, `search` and `signs`. The 5.0.0 archives were made from the
+published 4.0.0 ones by scripts/restamp_bundle.py --text, which does not accept
+the output of this file yet: the columns of words.json and the README differ.
+The FORMAT.md copied into the bundle describes the published format, so do not
+publish this output.
 
 DETERMINISM. Running this twice over the same inputs gives byte-identical
 output, and `tools/verify_bundle.py --compare A B` proves it. The rules:
@@ -1039,13 +1040,17 @@ def build(out_root, *, profile="production", jobs=32, gzip_pages=True,
     say("\nbundle: %s" % bundle)
     if arc:
         say("archive: %s (%s)" % (arc, human(os.path.getsize(arc))))
-    say("not for publishing: the signs are still inside the text of the words "
-        "(scripts/split_signs.py separates them)")
+    # printed with --quiet too
+    print("not for publishing: this is not the format of 5.0.0 "
+          "(see the top of tools/build_bundle.py)")
     return bundle
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = argparse.ArgumentParser(
+        description=__doc__.splitlines()[0],
+        epilog="The output is not in the published format of 5.0.0: see the "
+               "top of this file.")
     ap.add_argument("--out", default=os.path.join(REPO, "dist"),
                     help="directory the bundle is written into (default dist/)")
     ap.add_argument("--profile", default="production",
