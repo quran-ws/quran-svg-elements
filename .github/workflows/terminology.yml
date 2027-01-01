@@ -32,6 +32,18 @@ jobs:
         # Made-up words only. The archives are checked by scripts/verify_split.py.
         run: python3 scripts/test_split_signs.py
 
+      - name: The step that moves the cuts between letters
+        run: python3 scripts/test_recut_letters.py
+
+      - name: The step that draws elements again
+        run: python3 scripts/test_redraw.py
+
+      - name: The words under a sajdah line are those of the print
+        run: python3 scripts/test_sajdah_line.py
+
+      - name: The box of a word is that of its drawing
+        run: python3 scripts/test_word_boxes.py
+
       - name: Every Python file still parses
         run: |
           python3 - <<'PY'

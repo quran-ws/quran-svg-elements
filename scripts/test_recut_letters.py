@@ -28,8 +28,31 @@ class Recut(unittest.TestCase):
     def test_read(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "x.tsv.gz"
-            path.write_bytes(gzip.compress(b"page\tword_key\tletter\told\tpaths\n3\t1:1:1\t0\tff\tA|B\n"))
-            self.assertEqual(R.read(path), {3: [("1:1:1", 0, "ff", ["A", "B"])]})
+            path.write_bytes(gzip.compress(b"page\tword_key\tletter\told\tpaths\n3\t1:1:1\t0\tff\tM0 0h9v9z|M0 0v9h9z\n"))
+            self.assertEqual(R.read(path), {3: [("1:1:1", 0, "ff", ["M0 0h9v9z", "M0 0v9h9z"])]})
+
+    def test_a_spur_stops_the_run(self):
+        square = "M0 0l10 0 0 10-10 0z"
+        self.assertEqual(R.spurs(square), [])
+        self.assertEqual(R.spurs("M0 0c3 0 6 1 9 1l0 9c-3 0-6-1-9-1z"), [])
+        # out by 3 and back: as lines, as curves that do not close by 0.01, and as curves in three pieces
+        for spur in ("l2 2-2-2", "c1 1 1.5 1.5 2 2-.5-.5-1-1-2-1.99", "c1 1 1.5 1.5 2 2-.3-.3-.7-.7-1-1-.3-.3-.7-.7-1-1"):
+            self.assertEqual(len(R.spurs(f"M0 0l10 0{spur}l0 10-10 0z")), 1, spur)
+        # at the start point: from the tip, from the middle of the way back, and with z as the way back
+        for spur in ("M12 2L10 0 10 10 0 10 0 0 10 0z", "M11 1L10 0 10 10 0 10 0 0 10 0 12 2z", "M10 0L10 10 0 10 0 0 10 0 12 2z",
+                     "M10 0L10 10 0 10 0 0 10 0 12 2M50 50h9v9z"):
+            self.assertEqual(len(R.spurs(spur)), 1, spur)
+        self.assertEqual(R.spurs("M1e1 0l0 1e1-10 0 0-10 1e-5 0z"), [])
+        self.assertEqual(R.spurs("M0 0l10 0l.2 .2-.2-.2l0 10-10 0z"), [])     # too short to matter
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "x.tsv.gz"
+            path.write_bytes(gzip.compress(b"page\tword_key\tletter\told\tpaths\n3\t1:1:1\t0\tff\tM0 0l10 0 2 2-2-2 0 10z\n"))
+            with self.assertRaises(SystemExit):
+                R.read(path)
+
+    def test_the_lists_of_this_repository(self):
+        for path in (Path(__file__).resolve().parents[1] / "tools" / "bundles").glob("*.recut.tsv.gz"):
+            self.assertTrue(R.read(path))
 
 
 if __name__ == "__main__":
