@@ -73,7 +73,7 @@ and `level` to `words` or `letters`.
 - [Format](docs/shipping/FORMAT.md)
 - [Where each mushaf came from and how it was made](docs/PROVENANCE.md)
 - [Which code builds the pages of `hafs-kfgqpc-1441`](docs/PROVENANCE.md#the-build-code): the `release-pipeline` branch, not `tools/` on `main`
-- [What changed in 5.0.2: 13 outlines of the 1405H letters](docs/shipping/RELEASE-v5.0.2.md)
+- [What changed in 5.0.2: markers, surah names, small waws and 16 letters of the 1405H mushaf](docs/shipping/RELEASE-v5.0.2.md)
 - [What changed in 5.0.1: the letters of the 1405H mushaf](docs/shipping/RELEASE-v5.0.1.md)
 - [What changed in 5.0.0, and how to move to it](docs/shipping/RELEASE-v5.0.0.md)
 - [Old and new names and paths](docs/shipping/RELEASE-v4.0.0.md)

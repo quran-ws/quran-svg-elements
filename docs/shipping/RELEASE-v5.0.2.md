@@ -1,6 +1,35 @@
 # quran-svg-elements 5.0.2
 
-**The letters of `hafs-kfgqpc-1405`: 13 outlines lose a line that enclosed no ink.**
+**`hafs-kfgqpc-1405`: the ayah markers, the surah names and the small waws are drawn as the print has
+them, and 16 letter outlines are corrected.** `hafs-kfgqpc-1441` does not change, except that its
+pages and `VERSION.json` name v5.0.2. No text, sign, index or count changes in either mushaf.
+
+## Ayah markers: pages 3 to 604
+
+The print has two sizes of marker: full, and small (0.863 of full). Every marker now has exactly the
+size of its class, and stands where the print has it. 4,957 markers on 602 pages change: 3,137 in size
+and 3,698 in place. The ornament, the numeral and the two points `ayah:x` and `ayah:y` move together.
+The numeral keeps its size.
+
+## Surah names: surahs 3 to 114
+
+The 112 names have the size and the place of the print. They are 1.077 times as large as before, and
+the name of surah 16 is 1.193 times as large. The names on pages 1 and 2 keep their size, so **the
+surah names now come in two sizes, as in the print.** A program that reuses one drawing of a name
+must take that into account.
+
+## Small waws
+
+The 1,257 small waws on 482 pages (`data-mark="small_waw"`) have new outlines. The eye was a round
+hole, and some bodies were uneven. The form now comes from the clear copies in the print, and each one
+keeps its own place, slant and size.
+
+## Letters: three outlines
+
+In the letter bundle, one outline is corrected on each of pages 155 (7:40:6, ه), 180 (8:30:16, ن)
+and 264 (15:43:4, م). These were small ticks that the cut between two letters left.
+
+## Letters: 13 outlines lose a line that enclosed no ink
 
 5.0.1 joined the two pieces of some letters into one. In 13 letters a part of the old cut stayed in
 the joined outline: the outline went into the letter along a line and came back on the same line.
@@ -23,14 +52,15 @@ edges of a cut.
 | 536 | 56:53:2 | ن (1) |
 | 579 | 76:19:2 | ه (3) |
 
-What changes:
+Only the `d` of one body outline changes in each of these letters: the line out and back is gone, and
+every other point stays.
 
-- only the `d` of one body outline in each of these letters: the line out and back is gone, and
-  every other point stays;
-- every page and `VERSION.json` name v5.0.2.
+## How it is built
 
-Nothing else changes: not the word pages, not `hafs-kfgqpc-1441`, and no text, mark, index or count.
+`scripts/restamp_bundle.py` makes the archives from those of 5.0.0, with two lists:
 
-`scripts/restamp_bundle.py` makes the archives from those of 5.0.0, with the corrected list
-`tools/bundles/hafs-kfgqpc-1405.recut.tsv.gz`. It now stops if an outline in that list goes out and
-comes back on one line.
+- `tools/bundles/hafs-kfgqpc-1405.recut.tsv.gz`: the cuts between letters. The build stops if an
+  outline in that list goes out and comes back on one line.
+- `tools/bundles/hafs-kfgqpc-1405.redraw.tsv.gz`: the markers, the surah names, the small waws and
+  the three outlines. `scripts/redraw.py` applies it. The build stops if an element is not there
+  exactly once, or if anything but its drawing would change.
