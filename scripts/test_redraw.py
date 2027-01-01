@@ -29,7 +29,8 @@ class Redraw(unittest.TestCase):
                 self.page([(WAW, NEW)], PAGE + more)
 
     def test_a_change_of_anything_but_the_drawing_stops(self):
-        for bad in (NEW.replace("small_waw", "small_yeh"), NEW + "<g>", NEW.replace(" d=", " id=\"x\" d=")):
+        for bad in (NEW.replace("small_waw", "small_yeh"), NEW + "<g>", NEW.replace(" d=", " id=\"x\" d="),
+                    NEW.replace(" d=", " transform=\"a\" d="), NEW.replace(' d="M2 2z"', ""), NEW.replace("M2 2z", "")):
             with self.assertRaisesRegex(SystemExit, "more than the drawing"):
                 self.page([(WAW, bad)])
 

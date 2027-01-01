@@ -14,7 +14,7 @@ from collections import Counter
 from pathlib import Path
 
 TAG = re.compile(r"<[^>]*>")
-DRAWN = re.compile(r' (?:d|transform|ayah:x|ayah:y)="[^"]*"')
+DRAWN = re.compile(r'( (?:d|transform|ayah:x|ayah:y)=")[^"]+')
 
 
 def key(tag):
@@ -50,7 +50,7 @@ def redraw_page(svg, rows, name):
         now = rows.get(key(tag))
         if now is None:
             return tag
-        if DRAWN.sub("", now) != DRAWN.sub("", tag) or not TAG.fullmatch(now):
+        if DRAWN.sub(r"\1~", now) != DRAWN.sub(r"\1~", tag) or not TAG.fullmatch(now):
             sys.exit(f"{name}: more than the drawing of {tag[:80]} changes")
         return now
 
